@@ -2,7 +2,7 @@
 
 Eidolon is a fuzzing tool developed to facilitate the automatic detection of bugs and inconsistencies in fully homomorphic encryption (FHE) library implementations. It employs a noise-aware strategy and equivalence expression transformation techniques to systematically test FHE libraries by comparing FHE execution results with native execution results.
 
-## Directory Structure
+# Directory Structure
 
 - `driver.h` / `driver.cpp`: contains the main implementation of the driver.
 
@@ -25,7 +25,7 @@ Eidolon is a fuzzing tool developed to facilitate the automatic detection of bug
 - `CMakeLists.txt`: serves as the configuration file for building the project.
 
 
-## Dependencies
+# Dependencies
 
 
 
@@ -39,7 +39,7 @@ Before attempting to use Eidolon to detect issues in a specific library, please 
 - TFHE
 
 
-### Usage
+# Usage
 
 1. **Build the project:**
 
