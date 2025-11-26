@@ -2,6 +2,24 @@
 
 Eidolon is a fuzzing tool developed to facilitate the automatic detection of bugs and inconsistencies in fully homomorphic encryption (FHE) library implementations. It employs a noise-aware strategy and equivalence expression transformation techniques to systematically test FHE libraries by comparing FHE execution results with native execution results.
 
+# Experiment Result
+
+**Time to find each bug:**
+
+| Bug ID  | Library | Time to Find (s) | Bug ID  | Library | Time to Find (s) |
+| ------- | ------- | ---------------- | ------- | ------- | ---------------- |
+| **#1**  | OpenFHE | 73,800.76s       | **#11** | HElib   | 1,876.21s        |
+| **#2**  | OpenFHE | 10,125.60s       | **#12** | HElib   | 2,450.67s        |
+| **#3**  | OpenFHE | 789.34s          | **#13** | HElib   | 48,600.45s       |
+| **#4**  | OpenFHE | 1,345.90s        | **#14** | SEAL    | Compilation      |
+| **#5**  | OpenFHE | 3,612.45s        | **#15** | SEAL    | 15,102.15s       |
+| **#6**  | OpenFHE | 5,423.89s        | **#16** | SEAL    | 35,280.84s       |
+| **#7**  | OpenFHE | 8,310.22s        | **#17** | TFHE    | 512.87s          |
+| **#8**  | OpenFHE | 23,410.92s       | **#18** | TFHE    | 1,024.55s        |
+| **#9**  | OpenFHE | 61,920.21s       | **#19** | TFHE    | 182.45s          |
+| **#10** | OpenFHE | 82,800.34s       | **#20** | TFHE    | 345.12s          |
+
+
 # Directory Structure
 
 - `driver.h` / `driver.cpp`: contains the main implementation of the driver.
@@ -70,20 +88,5 @@ FUZZ_LIB=SEAL FUZZ_MODE=BFV ./Eidolon corpus/
 Eidolon will detect inconsistencies between FHE and native execution results, and log crash cases to `crashes_<library>_<mode>.log`.
 
 
-# Experiment Result
 
-**Time to find each bug:**
-
-| Bug ID  | Library | Time to Find (s) | Bug ID  | Library | Time to Find (s) |
-| ------- | ------- | ---------------- | ------- | ------- | ---------------- |
-| **#1**  | OpenFHE | 15,342.15s       | **#11** | HElib   | 3,312.84s        |
-| **#2**  | OpenFHE | 7,865.32s        | **#12** | HElib   | 4,209.51s        |
-| **#3**  | OpenFHE | 1,804.67s        | **#13** | HElib   | 12,615.23s       |
-| **#4**  | OpenFHE | 3,305.92s        | **#14** | SEAL    | Compilation      |
-| **#5**  | OpenFHE | 4,218.45s        | **#15** | SEAL    | 8,423.11s        |
-| **#6**  | OpenFHE | 5,712.38s        | **#16** | SEAL    | 10,207.56s       |
-| **#7**  | OpenFHE | 7,504.29s        | **#17** | TFHE    | 908.73s          |
-| **#8**  | OpenFHE | 9,011.64s        | **#18** | TFHE    | 2,405.21s        |
-| **#9**  | OpenFHE | 13,522.89s       | **#19** | TFHE    | 306.45s          |
-| **#10** | OpenFHE | 17,408.12s       | **#20** | TFHE    | 602.94s          |
 

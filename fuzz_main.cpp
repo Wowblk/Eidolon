@@ -34,22 +34,7 @@ extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv) {
     global_library_name = lib_env;
     global_test_mode = mode_env;
 
-    {
-        const char* sic_limit_env = std::getenv("SIC_LIMIT");
-        if (sic_limit_env) {
-            try {
-                uint64_t lim = std::stoull(std::string(sic_limit_env));
-                FeedbackContext::getInstance().setSICLimit(lim);
-            } catch (...) {
-                FeedbackContext::getInstance().setSICLimit(100000);
-            }
-        } else {
-            FeedbackContext::getInstance().setSICLimit(100000);
-        }
-    }
     
-    srand(time(NULL));
-
     std::cout << "---  Eidolon ---" << std::endl;
     std::cout << "[+] Target Library: " << global_library_name << std::endl;
     std::cout << "[+] Test Mode     : " << global_test_mode << std::endl;
