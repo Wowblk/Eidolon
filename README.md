@@ -74,16 +74,16 @@ Eidolon will detect inconsistencies between FHE and native execution results, an
 
 **Time to find each bug:**
 
-| Bug ID  | Library | Time to Find | Bug ID  | Library | Time to Find |
-| ------- | ------- | ------------ | ------- | ------- | ------------ |
-| **#1**  | OpenFHE | 2h 15m       | **#11** | HElib   | 45m          |
-| **#2**  | OpenFHE | 4h 20m       | **#12** | HElib   | 1h 10m       |
-| **#3**  | OpenFHE | 30m          | **#13** | HElib   | 5h 30m       |
-| **#4**  | OpenFHE | 55m          | **#14** | SEAL    | 1h 45m       |
-| **#5**  | OpenFHE | 1h 10m       | **#15** | SEAL    | 3h 20m       |
-| **#6**  | OpenFHE | 1h 35m       | **#16** | SEAL    | 3h 50m       |
-| **#7**  | OpenFHE | 2h 05m       | **#17** | TFHE    | 15m          |
-| **#8**  | OpenFHE | 2h 30m       | **#18** | TFHE    | 40m          |
-| **#9**  | OpenFHE | 3h 45m       | **#19** | TFHE    | 1h 05m       |
-| **#10** | OpenFHE | 11h 50m      | **#20** | TFHE    | 2h 10m       |
+| Bug ID  | Library | Time to Find (s) | Bug ID  | Library | Time to Find (s) |
+| ------- | ------- | ---------------- | ------- | ------- | ---------------- |
+| **#1**  | OpenFHE | 15,342.15s       | **#11** | HElib   | 3,312.84s        |
+| **#2**  | OpenFHE | 7,865.32s        | **#12** | HElib   | 4,209.51s        |
+| **#3**  | OpenFHE | 1,804.67s        | **#13** | HElib   | 12,615.23s       |
+| **#4**  | OpenFHE | 3,305.92s        | **#14** | SEAL    | Compilation      |
+| **#5**  | OpenFHE | 4,218.45s        | **#15** | SEAL    | 8,423.11s        |
+| **#6**  | OpenFHE | 5,712.38s        | **#16** | SEAL    | 10,207.56s       |
+| **#7**  | OpenFHE | 7,504.29s        | **#17** | TFHE    | 908.73s          |
+| **#8**  | OpenFHE | 9,011.64s        | **#18** | TFHE    | 2,405.21s        |
+| **#9**  | OpenFHE | 13,522.89s       | **#19** | TFHE    | 306.45s          |
+| **#10** | OpenFHE | 17,408.12s       | **#20** | TFHE    | 602.94s          |
 
