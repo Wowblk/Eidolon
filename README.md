@@ -70,3 +70,20 @@ FUZZ_LIB=SEAL FUZZ_MODE=BFV ./Eidolon corpus/
 Eidolon will detect inconsistencies between FHE and native execution results, and log crash cases to `crashes_<library>_<mode>.log`.
 
 
+# Experiment Result
+
+**Time to find each bug:**
+
+| Bug ID  | Library | Time to Find | Bug ID  | Library | Time to Find |
+| ------- | ------- | ------------ | ------- | ------- | ------------ |
+| **#1**  | OpenFHE | 2h 15m       | **#11** | HElib   | 45m          |
+| **#2**  | OpenFHE | 4h 20m       | **#12** | HElib   | 1h 10m       |
+| **#3**  | OpenFHE | 30m          | **#13** | HElib   | 5h 30m       |
+| **#4**  | OpenFHE | 55m          | **#14** | SEAL    | 1h 45m       |
+| **#5**  | OpenFHE | 1h 10m       | **#15** | SEAL    | 3h 20m       |
+| **#6**  | OpenFHE | 1h 35m       | **#16** | SEAL    | 3h 50m       |
+| **#7**  | OpenFHE | 2h 05m       | **#17** | TFHE    | 15m          |
+| **#8**  | OpenFHE | 2h 30m       | **#18** | TFHE    | 40m          |
+| **#9**  | OpenFHE | 3h 45m       | **#19** | TFHE    | 1h 05m       |
+| **#10** | OpenFHE | 11h 50m      | **#20** | TFHE    | 2h 10m       |
+
