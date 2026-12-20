@@ -181,6 +181,11 @@ Full structured bug reports with root causes, affected locations, and upstream i
 
 ```text
 Eidolon/
+├── Dockerfile                   # Reproducible Ubuntu 24.04 + Clang container image
+├── ARTIFACT.md                  # Artifact evaluation, resource requirements & troubleshooting
+├── SECURITY.md                  # Responsible disclosure summary & safe usage policy
+├── CITATION.cff                 # Machine-readable GitHub citation metadata
+├── .github/workflows/ci.yml     # Automated artifact integrity CI
 ├── CMakeLists.txt               # Cross-platform build (macOS Homebrew LLVM & Linux Clang)
 ├── fuzz_main.cpp                # LibFuzzer entry point & noise-aware custom mutator
 ├── driver.{h,cpp}               # Equivalence Expression oracle, re-exec dedup, SIC/VIC metrics
@@ -204,6 +209,13 @@ Eidolon/
 ├── experiments/                 # Runnable RQ1/RQ2/RQ3 & Section 7 ablation scripts + analysis
 └── scripts/                     # Automated dependency & binary build scripts
 ```
+
+---
+
+## Artifact Availability & Responsible Disclosure
+
+- **Permanent Artifact**: This repository supersedes the temporary double-blind `anonymous.4open.science` link from Section 10 of the paper. See [`ARTIFACT.md`](ARTIFACT.md) for hardware/time budgets, Docker/native reproduction checklists, and troubleshooting.
+- **Responsible Disclosure**: All 20 bugs in Table 1 were responsibly reported to the respective upstream maintainers prior to publication. See [`SECURITY.md`](SECURITY.md) for disclosure status and safe-handling guidance.
 
 ---
 
