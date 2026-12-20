@@ -56,7 +56,9 @@ The helper script downloads the exact paper release tags and compiles them into 
 bash scripts/build_deps.sh
 ```
 
-### 2. Build Eidolon
+### 2. Build Eidolon & Baseline Comparison Harnesses
+
+This builds `build/Eidolon` together with all four FHE baseline harnesses (`build/BaselineCLFuzz`, `build/BaselineCryptofuzz`, `build/BaselineCDF`, `build/BaselinePeach`):
 
 ```bash
 bash scripts/build_eidolon.sh
@@ -124,7 +126,7 @@ bash experiments/run_all.sh --full
 | --- | --- | --- |
 | **RQ1** (Tables 1–3, Fig. 8) | `python3 experiments/run_rq1_bugs.py` | Verifies all 20 Table 1 bug reports + runs live TFHE UBSan verification |
 | **RQ2** (Tables 4–5) | `python3 experiments/run_rq2_valid_inputs.py` | Measures `SIC` / `VIC` across `random`, `coverage`, and `noise_aware` mutators |
-| **RQ3** (Table 6, Fig. 9) | `python3 experiments/run_rq3_coverage.py` | Records time-series LibFuzzer `cov:` and `ft:` across all 9 library-scheme pairs |
+| **RQ3 & Table 5** (Tables 5–6, Fig. 9) | `python3 experiments/run_rq3_coverage.py` | Runs all 5 tools (`Eidolon`, `CLFuzz`, `Cryptofuzz`, `CDF`, `Peach`) across all 9 library-scheme pairs, collecting time-series `ft:` coverage & valid input ratios |
 | **Section 7** (Tables 7–9) | `python3 experiments/run_ablations.py` | Runs $\tau_{\text{low}}$ sensitivity (`3%`/`5%`/`10%`), mutator ablation, and seed-corpus ablation |
 | **Analysis & Plots** | `python3 experiments/analyze_results.py` | Computes Mann-Whitney U $p$-values, Vargha-Delaney $A_{12}$, Markdown summary, and SVG plots |
 
@@ -177,6 +179,12 @@ Eidolon/
 │   ├── seal/                    # Microsoft SEAL v4.1.2 adapter (BFV, BGV, CKKS)
 │   ├── helib/                   # HElib v2.3.0 adapter (BGV, CKKS)
 │   └── tfhe/                    # TFHE v1.0.1 adapter
+├── baselines/                   # FHE adaptation harnesses for all 4 baseline fuzzers
+│   ├── common/                  # Shared FHE API execution & SIC/VIC stats engine
+│   ├── clfuzz/                  # Semantic-aware API fuzzer harness (BaselineCLFuzz)
+│   ├── cryptofuzz/              # Datasource differential fuzzer harness (BaselineCryptofuzz)
+│   ├── cdf/                     # Stateless differential fuzzer harness (BaselineCDF)
+│   └── peach/                   # Peach Pit XML grammar (fhe_grammar.xml) & BaselinePeach
 ├── seeds/                       # Initial seed corpus & generator (integer, real, boolean)
 ├── bug_reports/                 # Complete Table 1 bug reports (#1 - #20) & bugs.json
 ├── experiments/                 # Runnable RQ1/RQ2/RQ3 & Section 7 ablation scripts + analysis

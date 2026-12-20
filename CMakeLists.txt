@@ -8,6 +8,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(FUZZER_EXECUTABLE_NAME Eidolon)
 
 option(EIDOLON_ENABLE_COVERAGE_MAPPING "Enable LLVM source-based coverage mapping (-fprofile-instr-generate -fcoverage-mapping)" OFF)
+option(EIDOLON_BUILD_BASELINES "Build FHE baseline comparison fuzzers (CLFuzz, Cryptofuzz, CDF, Peach)" ON)
 
 set(EIDOLON_SAN_FLAGS "-g -O1 -fsanitize=fuzzer,address,undefined,signed-integer-overflow -fno-omit-frame-pointer")
 if(EIDOLON_ENABLE_COVERAGE_MAPPING)
@@ -112,4 +113,51 @@ if(APPLE)
         BUILD_RPATH "${CMAKE_CURRENT_SOURCE_DIR}/third_party/install/lib;/opt/homebrew/lib"
         INSTALL_RPATH "${CMAKE_CURRENT_SOURCE_DIR}/third_party/install/lib;/opt/homebrew/lib"
     )
+endif()
+
+if(EIDOLON_BUILD_BASELINES)
+    add_library(eidolon_baseline_common STATIC
+        baselines/common/fhe_ops.cpp
+    )
+    target_include_directories(eidolon_baseline_common
+        PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/baselines/common
+        ${OPENMP_INCLUDES}
+        ${OpenFHE_INCLUDE}
+        ${OpenFHE_INCLUDE}/third-party/include
+        ${OpenFHE_INCLUDE}/core
+        ${OpenFHE_INCLUDE}/pke
+        ${OpenFHE_INCLUDE}/binfhe
+        ${TFHE_INCLUDE_DIR}
+    )
+    if(CEREAL_INCLUDE_DIR)
+        target_include_directories(eidolon_baseline_common PUBLIC ${CEREAL_INCLUDE_DIR})
+    endif()
+    if(OpenFHE_LIBDIR)
+        target_link_directories(eidolon_baseline_common PUBLIC ${OpenFHE_LIBDIR})
+    endif()
+    target_link_libraries(eidolon_baseline_common
+        PUBLIC
+        ${OPENMP_LIBRARIES}
+        ${OPENFHE_LIBS}
+        SEAL::seal
+        helib
+        ${TFHE_LIBRARY}
+    )
+
+    function(add_eidolon_baseline target_name src_file)
+        add_executable(${target_name} ${src_file})
+        target_link_libraries(${target_name} PRIVATE eidolon_baseline_common)
+        if(APPLE)
+            set_target_properties(${target_name} PROPERTIES
+                BUILD_RPATH "${CMAKE_CURRENT_SOURCE_DIR}/third_party/install/lib;/opt/homebrew/lib"
+                INSTALL_RPATH "${CMAKE_CURRENT_SOURCE_DIR}/third_party/install/lib;/opt/homebrew/lib"
+            )
+        endif()
+    endfunction()
+
+    add_eidolon_baseline(BaselineCLFuzz     baselines/clfuzz/clfuzz_fhe_main.cpp)
+    add_eidolon_baseline(BaselineCryptofuzz baselines/cryptofuzz/cryptofuzz_fhe_main.cpp)
+    add_eidolon_baseline(BaselineCDF        baselines/cdf/cdf_fhe_main.cpp)
+    add_eidolon_baseline(BaselinePeach      baselines/peach/peach_fhe_main.cpp)
 endif()

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Analyze Eidolon reproduction results, compute Vargha-Delaney A12 and
+Analyze Eidolon & 4 Baseline reproduction results, compute Vargha-Delaney A12 and
 two-tailed Mann-Whitney U p-values (pure Python stdlib), generate standalone
-SVG plots (Fig. 8 & Fig. 9), and compile a complete Markdown report comparing
-live measured results side by side with published FSE 2026 reference tables.
+SVG plots (Fig. 8 & 5-tool Fig. 9), and compile a complete Markdown report
+comparing live measured results side by side with published FSE 2026 reference tables.
 """
 
 import argparse
@@ -16,6 +16,14 @@ from typing import List, Tuple
 ROOT = Path(__file__).resolve().parent.parent
 PAPER_REF = ROOT / "experiments" / "paper_baseline_tables.json"
 BUGS_JSON = ROOT / "bug_reports" / "bugs.json"
+
+TOOL_COLORS = {
+    "Eidolon": "#dc2626",
+    "CLFuzz": "#2563eb",
+    "Cryptofuzz": "#16a34a",
+    "Peach": "#d97706",
+    "CDF": "#7c3aed",
+}
 
 
 def vargha_delaney_a12(sample_a: List[float], sample_b: List[float]) -> float:
@@ -113,9 +121,9 @@ def render_fig8_svg(bugs_data: dict, out_path: Path) -> None:
         lines.append(f'<line x1="{ml}" y1="{y:.1f}" x2="{ml+pw}" y2="{y:.1f}" stroke="#e5e7eb" stroke-dasharray="3,3"/>')
         lines.append(f'<text x="{ml-10}" y="{y+4:.1f}" text-anchor="end" font-family="sans-serif" font-size="11" fill="#4b5563">{yv}</text>')
 
-    lines.append(f'<polyline fill="none" stroke="#2563eb" stroke-width="2.5" points="{poly_points}"/>')
+    lines.append(f'<polyline fill="none" stroke="#dc2626" stroke-width="2.5" points="{poly_points}"/>')
     for hr, cnt in pts[1:-1]:
-        lines.append(f'<circle cx="{sx(hr):.1f}" cy="{sy(cnt):.1f}" r="3" fill="#2563eb"/>')
+        lines.append(f'<circle cx="{sx(hr):.1f}" cy="{sy(cnt):.1f}" r="3" fill="#dc2626"/>')
     lines.append(f'<text x="{ml+pw/2}" y="{h-12}" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#374151">Elapsed Time (hours)</text>')
     lines.append(f'<text x="18" y="{mt+ph/2}" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#374151" transform="rotate(-90, 18, {mt+ph/2})">Detected Bugs</text>')
     lines.append("</svg>")
@@ -123,54 +131,92 @@ def render_fig8_svg(bugs_data: dict, out_path: Path) -> None:
 
 
 def render_fig9_svg(rq3_data: dict, out_path: Path) -> None:
-    """Render 3x3 coverage trend grid SVG from live RQ3 timeline CSVs (matching Fig. 9 layout)."""
-    targets = rq3_data.get("per_target", [])
-    if not targets:
+    """Render 3x3 5-tool coverage trend grid SVG from live RQ3 timeline CSVs (matching Fig. 9)."""
+    entries = rq3_data.get("per_target", [])
+    if not entries:
         return
+
+    tools = rq3_data.get("tools", ["Eidolon"])
+    order = [
+        ("OpenFHE", "BFV"), ("OpenFHE", "BGV"), ("OpenFHE", "CKKS"),
+        ("OpenFHE", "TFHE"), ("SEAL", "BFV"), ("SEAL", "BGV"),
+        ("SEAL", "CKKS"), ("HElib", "BGV"), ("HElib", "CKKS"),
+    ]
+    # Keep rep==1 for plotting each (library, mode, tool)
+    by_pair = {}
+    for e in entries:
+        if e.get("rep", 1) != 1:
+            continue
+        by_pair.setdefault((e["library"], e["mode"]), {})[e.get("tool", "Eidolon")] = e
+
     cols, rows = 3, 3
-    cw, ch = 260, 190
-    w, h = cols * cw + 20, rows * ch + 40
+    cw, ch = 270, 195
+    w, h = cols * cw + 20, rows * ch + 68
     lines = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">',
         '<rect width="100%" height="100%" fill="#ffffff"/>',
-        f'<text x="{w/2}" y="24" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="bold" fill="#1f2937">Eidolon Live Code Coverage Trends (LibFuzzer ft:, {rq3_data.get("seconds_per_target")}s/target)</text>',
+        f'<text x="{w/2}" y="22" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="bold" fill="#1f2937">Live 5-Tool Code Coverage Trends (LibFuzzer ft:, {rq3_data.get("seconds_per_target")}s/target)</text>',
     ]
-    for idx, t in enumerate(targets[:9]):
+    # Legend row
+    lx = 120
+    for t in tools:
+        col = TOOL_COLORS.get(t, "#111827")
+        lines.append(f'<line x1="{lx}" y1="42" x2="{lx+18}" y2="42" stroke="{col}" stroke-width="2.5"/>')
+        lines.append(f'<text x="{lx+24}" y="46" font-family="sans-serif" font-size="11" fill="#111827">{t}</text>')
+        lx += 115
+
+    for idx, (lib, mode) in enumerate(order):
         r, c = divmod(idx, cols)
-        ox, oy = 10 + c * cw, 35 + r * ch
-        ml, mr, mt, mb = 48, 14, 24, 30
+        ox, oy = 10 + c * cw, 58 + r * ch
+        ml, mr, mt, mb = 50, 14, 24, 28
         pw, ph = cw - ml - mr, ch - mt - mb
 
-        csv_p = ROOT / t["timeline_csv"]
-        pts = []
-        if csv_p.is_file():
-            with csv_p.open() as f:
-                for row in csv.DictReader(f):
-                    pts.append((float(row["elapsed_sec"]), float(row["ft"])))
-        max_x = max([p[0] for p in pts] + [float(t.get("duration_sec", 10)), 1.0])
-        max_y = max([p[1] for p in pts] + [100.0]) * 1.1
+        tool_series = {}
+        max_x = float(rq3_data.get("seconds_per_target", 6))
+        max_y = 100.0
+        for t in tools:
+            info = by_pair.get((lib, mode), {}).get(t)
+            if not info:
+                continue
+            csv_p = ROOT / info["timeline_csv"]
+            pts = []
+            if csv_p.is_file():
+                with csv_p.open() as f:
+                    for row in csv.DictReader(f):
+                        x_v, y_v = float(row["elapsed_sec"]), float(row["ft"])
+                        pts.append((x_v, y_v))
+                        max_x = max(max_x, x_v)
+                        max_y = max(max_y, y_v)
+            if pts:
+                tool_series[t] = pts
+        max_y *= 1.12
 
         lines.append(f'<g transform="translate({ox},{oy})">')
         lines.append(f'<rect x="2" y="2" width="{cw-4}" height="{ch-4}" fill="#fafafa" stroke="#e5e7eb"/>')
-        lines.append(f'<text x="{cw/2}" y="17" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#111827">{t["library"]} {t["mode"]} (ft={t["final_ft"]:,})</text>')
+        lines.append(f'<text x="{cw/2}" y="17" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#111827">({chr(97+idx)}) {lib} {mode}</text>')
         lines.append(f'<line x1="{ml}" y1="{mt+ph}" x2="{ml+pw}" y2="{mt+ph}" stroke="#6b7280"/>')
         lines.append(f'<line x1="{ml}" y1="{mt}" x2="{ml}" y2="{mt+ph}" stroke="#6b7280"/>')
         lines.append(f'<text x="{ml-5}" y="{mt+8}" text-anchor="end" font-family="sans-serif" font-size="9" fill="#4b5563">{int(max_y):,}</text>')
         lines.append(f'<text x="{ml-5}" y="{mt+ph}" text-anchor="end" font-family="sans-serif" font-size="9" fill="#4b5563">0</text>')
-        lines.append(f'<text x="{ml+pw}" y="{mt+ph+14}" text-anchor="end" font-family="sans-serif" font-size="9" fill="#4b5563">{int(max_x)}s</text>')
-        if pts:
+        lines.append(f'<text x="{ml+pw}" y="{mt+ph+14}" text-anchor="end" font-family="sans-serif" font-size="9" fill="#4b5563">{max_x:.1f}s</text>')
+        for t in reversed(tools):
+            pts = tool_series.get(t)
+            if not pts:
+                continue
+            col = TOOL_COLORS.get(t, "#111827")
+            sw = "2.4" if t == "Eidolon" else "1.6"
             poly = " ".join(
                 f"{ml + (x / max_x) * pw:.1f},{mt + ph - (y / max_y) * ph:.1f}"
                 for x, y in pts
             )
-            lines.append(f'<polyline fill="none" stroke="#dc2626" stroke-width="2" points="{poly}"/>')
+            lines.append(f'<polyline fill="none" stroke="{col}" stroke-width="{sw}" points="{poly}"/>')
         lines.append("</g>")
     lines.append("</svg>")
     out_path.write_text("\n".join(lines))
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Analyze Eidolon experiment results")
+    parser = argparse.ArgumentParser(description="Analyze Eidolon & baseline experiment results")
     parser.add_argument("--runs-dir", type=Path, default=ROOT / "results" / "runs")
     parser.add_argument("--report", type=Path, default=ROOT / "results" / "runs" / "reproduction_report.md")
     args = parser.parse_args()
@@ -198,9 +244,10 @@ def main() -> None:
     md = [
         "# Eidolon Experiment Reproduction Report",
         "",
-        "This report separates **live local measurements** executed by `./build/Eidolon` from the "
-        "**published FSE 2026 reference results** (30 independent 24-hour trials) archived in "
-        "`experiments/paper_baseline_tables.json`.",
+        "This report presents **live local measurements** executed by `./build/Eidolon` and all four "
+        "baseline binaries (`BaselineCLFuzz`, `BaselineCryptofuzz`, `BaselineCDF`, `BaselinePeach`) "
+        "side by side with the **published FSE 2026 reference results** (30 independent 24-hour trials) "
+        "archived in `experiments/paper_baseline_tables.json`.",
         "",
     ]
 
@@ -221,9 +268,9 @@ def main() -> None:
 
     if rq2:
         md += [
-            f"## RQ2: Valid Input Generation (Live Run: SIC_LIMIT={rq2['sic_limit']}, cap={rq2['max_seconds']}s)",
+            f"## RQ2: Valid Input Generation Across Mutation Strategies (Table 4 — Live: SIC_LIMIT={rq2['sic_limit']}, cap={rq2['max_seconds']}s)",
             "",
-            "| Library | Live VIC-Random (VIC/SIC) | Live VIC-Coverage (VIC/SIC) | Live VIC-NoiseAware (VIC/SIC) | Paper Ref (SIC=10,000: Rand / Cov / NoiseAware) |",
+            "| Library | Live VIC-Random | Live VIC-Coverage | Live VIC-NoiseAware | Paper Ref (SIC=10,000: Rand / Cov / NoiseAware) |",
             "| --- | --- | --- | --- | --- |",
         ]
         for lib, strat in rq2["results"].items():
@@ -237,30 +284,70 @@ def main() -> None:
         md.append("")
 
     if rq3:
+        tools = rq3.get("tools", ["Eidolon"])
+        reps = rq3.get("reps", 1)
+        valid_map = rq3.get("per_library_valid_inputs", {})
+        if valid_map:
+            md += [
+                f"## RQ2 (Table 5): Live 5-Tool Valid Input Ratio ({rq3['seconds_per_target']}s/target × {reps} rep)",
+                "",
+                "| Library | " + " | ".join(tools) + " |",
+                "| --- | " + " | ".join(["---"] * len(tools)) + " |",
+            ]
+            for lib in ("OpenFHE", "SEAL", "HElib"):
+                cells = []
+                for t in tools:
+                    vinfo = valid_map.get(t, {}).get(lib, {})
+                    cells.append(f"{vinfo.get('ratio_pct', 0.0):.1f}% ({vinfo.get('vic', 0)}/{vinfo.get('sic', 0)})")
+                md.append(f"| {lib} | " + " | ".join(cells) + " |")
+            md.append("")
+
+        ft_map = rq3.get("per_library_total_ft", {})
+        rep_ft_map = rq3.get("per_library_rep_ft", {})
         md += [
-            f"## RQ3: Code Coverage (Live Run: {rq3['seconds_per_target']}s per Library/Scheme)",
+            f"## RQ3 (Table 6 & Fig. 9): Live 5-Tool Code Coverage (`ft:`, {rq3['seconds_per_target']}s/target × {reps} rep)",
             "",
-            "| Library | Scheme | Live Final `cov:` | Live Final `ft:` | Live Valid Ratio |",
-            "| --- | --- | --- | --- | --- |",
-        ]
-        for t in rq3["per_target"]:
-            md.append(
-                f"| {t['library']} | {t['mode']} | {t['final_cov']:,} | {t['final_ft']:,} | "
-                f"{t['vic']}/{t['sic']} ({t['valid_ratio_pct']:.1f}%) |"
-            )
-        md += [
-            "",
-            "### Aggregated Per-Library `ft:` Coverage (Live Short Run vs Paper 24h Reference Table 6)",
-            "",
-            "| Library | Live Total `ft:` | Paper 24h Eidolon `ft:` | Paper 24h CLFuzz `ft:` | Paper 24h Cryptofuzz `ft:` | Paper 24h CDF `ft:` | Paper 24h Peach `ft:` |",
-            "| --- | --- | --- | --- | --- | --- | --- |",
+            "| Library | Tool | Live Mean `ft:` | Live Improvement vs Tool | Live Stats ($p$ / $A_{12}$) | Paper 24h Ref `ft:` |",
+            "| --- | --- | --- | --- | --- | --- |",
         ]
         for lib in ("OpenFHE", "HElib", "SEAL"):
-            ref = paper["table6_coverage_24h"][lib]
-            md.append(
-                f"| {lib} | {rq3['per_library_total_ft'][lib]:,} | {ref['Eidolon']['ft']:,} | "
-                f"{ref['CLFuzz']['ft']:,} | {ref['Cryptofuzz']['ft']:,} | {ref['CDF']['ft']:,} | {ref['Peach']['ft']:,} |"
-            )
+            eid_ft = ft_map.get("Eidolon", {}).get(lib, 0)
+            eid_samples = rep_ft_map.get("Eidolon", {}).get(lib, [])
+            for t in tools:
+                t_ft = ft_map.get(t, {}).get(lib, 0)
+                ref_ft = paper["table6_coverage_24h"][lib][t]["ft"]
+                if t == "Eidolon":
+                    imp_s = "-"
+                    stat_s = "-"
+                else:
+                    imp_s = f"{(eid_ft - t_ft) / t_ft * 100.0:+.1f}%" if t_ft > 0 else "N/A"
+                    t_samples = rep_ft_map.get(t, {}).get(lib, [])
+                    if len(eid_samples) >= 2 and len(t_samples) >= 2:
+                        _, pv = mann_whitney_u_pvalue(eid_samples, t_samples)
+                        a12 = vargha_delaney_a12(eid_samples, t_samples)
+                        stat_s = f"p={pv:.3g}, A12={a12:.3f}"
+                    else:
+                        stat_s = "need reps>=2"
+                md.append(f"| {lib} | **{t}** | {t_ft:,} | {imp_s} | {stat_s} | {ref_ft:,} |")
+        md.append("")
+
+        md += [
+            "### Per-Scheme Live `ft:` Breakdown (Rep 1)",
+            "",
+            "| Library | Scheme | " + " | ".join(tools) + " |",
+            "| --- | --- | " + " | ".join(["---"] * len(tools)) + " |",
+        ]
+        by_pair = {}
+        for e in rq3["per_target"]:
+            if e.get("rep", 1) == 1:
+                by_pair.setdefault((e["library"], e["mode"]), {})[e.get("tool", "Eidolon")] = e["final_ft"]
+        for lib, mode in [
+            ("OpenFHE", "BFV"), ("OpenFHE", "BGV"), ("OpenFHE", "CKKS"), ("OpenFHE", "TFHE"),
+            ("SEAL", "BFV"), ("SEAL", "BGV"), ("SEAL", "CKKS"),
+            ("HElib", "BGV"), ("HElib", "CKKS"),
+        ]:
+            cells = [f"{by_pair.get((lib, mode), {}).get(t, 0):,}" for t in tools]
+            md.append(f"| {lib} | {mode} | " + " | ".join(cells) + " |")
         md.append("")
 
     if abl:
@@ -304,7 +391,7 @@ def main() -> None:
         f"- Bug discovery timeline plot: `{fig8_path.relative_to(ROOT)}`",
     ]
     if rq3:
-        md.append(f"- Live 3x3 coverage trend plot: `{fig9_path.relative_to(ROOT)}`")
+        md.append(f"- Live 5-tool 3x3 coverage trend plot: `{fig9_path.relative_to(ROOT)}`")
 
     args.report.write_text("\n".join(md) + "\n")
     print(f"Wrote reproduction report to {args.report}")
