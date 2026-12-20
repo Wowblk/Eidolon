@@ -1,0 +1,61 @@
+cff-version: 1.2.0
+title: "Eidolon: Perform Noise-Aware Fuzzing on FHE Libraries via Equivalence Expression Transformation"
+message: "If you use Eidolon in your research, please cite the FSE 2026 paper."
+type: software
+authors:
+  - given-names: Zhensheng
+    family-names: Xian
+    affiliation: Tsinghua University
+  - given-names: Zhen
+    family-names: Yan
+    affiliation: Tsinghua University
+  - given-names: Yuanliang
+    family-names: Chen
+    affiliation: Tsinghua University
+  - given-names: Xuelian
+    family-names: Cao
+    affiliation: Tsinghua University
+  - given-names: Fuchen
+    family-names: Ma
+    affiliation: Tsinghua University
+  - given-names: Dalong
+    family-names: Shi
+    affiliation: AVIC International Digital Network Technology Co., Ltd.
+  - given-names: Yu
+    family-names: Jiang
+    affiliation: Tsinghua University
+repository-code: "https://github.com/Wowblk/Eidolon"
+license: MIT
+keywords:
+  - fuzzing
+  - fully-homomorphic-encryption
+  - fhe
+  - noise-aware-testing
+  - metamorphic-testing
+  - libfuzzer
+preferred-citation:
+  type: article
+  title: "Eidolon: Perform Noise-Aware Fuzzing on FHE Libraries via Equivalence Expression Transformation"
+  authors:
+    - given-names: Zhensheng
+      family-names: Xian
+    - given-names: Zhen
+      family-names: Yan
+    - given-names: Yuanliang
+      family-names: Chen
+    - given-names: Xuelian
+      family-names: Cao
+    - given-names: Fuchen
+      family-names: Ma
+    - given-names: Dalong
+      family-names: Shi
+    - given-names: Yu
+      family-names: Jiang
+  journal: "Proceedings of the ACM on Software Engineering"
+  volume: 3
+  issue: "FSE"
+  year: 2026
+  month: 7
+  start: 1
+  end: 22
+  doi: "10.1145/3808109"

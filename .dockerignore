@@ -1,0 +1,15 @@
+.git/
+.audit/
+build/
+third_party/
+results/
+*.log
+*.profraw
+*.profdata
+crash-*
+leak-*
+oom-*
+timeout-*
+slow-unit-*
+__pycache__/
+.DS_Store

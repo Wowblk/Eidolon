@@ -108,12 +108,14 @@ target_link_libraries(${FUZZER_EXECUTABLE_NAME}
     ${TFHE_LIBRARY}
 )
 
+set(EIDOLON_RPATH "${CMAKE_CURRENT_SOURCE_DIR}/third_party/install/lib")
 if(APPLE)
-    set_target_properties(${FUZZER_EXECUTABLE_NAME} PROPERTIES
-        BUILD_RPATH "${CMAKE_CURRENT_SOURCE_DIR}/third_party/install/lib;/opt/homebrew/lib"
-        INSTALL_RPATH "${CMAKE_CURRENT_SOURCE_DIR}/third_party/install/lib;/opt/homebrew/lib"
-    )
+    list(APPEND EIDOLON_RPATH "/opt/homebrew/lib")
 endif()
+set_target_properties(${FUZZER_EXECUTABLE_NAME} PROPERTIES
+    BUILD_RPATH "${EIDOLON_RPATH}"
+    INSTALL_RPATH "${EIDOLON_RPATH}"
+)
 
 if(EIDOLON_BUILD_BASELINES)
     add_library(eidolon_baseline_common STATIC
@@ -148,12 +150,10 @@ if(EIDOLON_BUILD_BASELINES)
     function(add_eidolon_baseline target_name src_file)
         add_executable(${target_name} ${src_file})
         target_link_libraries(${target_name} PRIVATE eidolon_baseline_common)
-        if(APPLE)
-            set_target_properties(${target_name} PROPERTIES
-                BUILD_RPATH "${CMAKE_CURRENT_SOURCE_DIR}/third_party/install/lib;/opt/homebrew/lib"
-                INSTALL_RPATH "${CMAKE_CURRENT_SOURCE_DIR}/third_party/install/lib;/opt/homebrew/lib"
-            )
-        endif()
+        set_target_properties(${target_name} PROPERTIES
+            BUILD_RPATH "${EIDOLON_RPATH}"
+            INSTALL_RPATH "${EIDOLON_RPATH}"
+        )
     endfunction()
 
     add_eidolon_baseline(BaselineCLFuzz     baselines/clfuzz/clfuzz_fhe_main.cpp)

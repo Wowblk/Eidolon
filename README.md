@@ -1,5 +1,10 @@
 # Eidolon
 
+[![FSE 2026](https://img.shields.io/badge/FSE-2026-blue.svg)](https://doi.org/10.1145/3808109)
+[![DOI](https://img.shields.io/badge/DOI-10.1145%2F3808109-informational.svg)](https://doi.org/10.1145/3808109)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![CI](https://github.com/Wowblk/Eidolon/actions/workflows/ci.yml/badge.svg)](https://github.com/Wowblk/Eidolon/actions/workflows/ci.yml)
+
 **Eidolon: Perform Noise-Aware Fuzzing on FHE Libraries via Equivalence Expression Transformation**
 
 *Zhensheng Xian, Zhen Yan, Yuanliang Chen, Xuelian Cao, Fuchen Ma, Dalong Shi, and Yu Jiang*  
@@ -34,9 +39,20 @@ To reproduce the bugs and evaluation reported in the paper, build the exact libr
 
 ---
 
-## Quick Start (macOS & Linux)
+## Quick Start (Docker, macOS & Linux)
 
-### Prerequisites
+### Option A: Docker (Recommended on Linux)
+
+Build the self-contained Ubuntu 24.04 image with all four exact paper FHE libraries, `Eidolon`, and all four baseline harnesses:
+
+```bash
+docker build -t eidolon:fse2026 .
+docker run --rm -v "$(pwd)/results:/workspace/Eidolon/results" eidolon:fse2026
+```
+
+See [`ARTIFACT.md`](ARTIFACT.md) for resource requirements and full artifact evaluation instructions.
+
+### Option B: Native Build Prerequisites
 
 - **macOS (Apple Silicon / Intel)**:
   ```bash

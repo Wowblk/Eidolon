@@ -142,10 +142,13 @@ cmake --install "${BUILD_DIR}/HElib"
 
 # 4. OpenFHE v1.2.1
 echo "=== [4/4] Building OpenFHE v1.2.1 ==="
-if [[ -n "${BREW_PREFIX}" && -d "${BREW_PREFIX}/include/cereal" ]]; then
-    mkdir -p "${SRC_DIR}/openfhe/third-party/cereal/include"
-    cp -R "${BREW_PREFIX}/include/cereal" "${SRC_DIR}/openfhe/third-party/cereal/include/"
-fi
+for cereal_src in "${BREW_PREFIX}/include/cereal" "/usr/include/cereal" "/usr/local/include/cereal"; do
+    if [[ -n "${cereal_src}" && -d "${cereal_src}" ]]; then
+        mkdir -p "${SRC_DIR}/openfhe/third-party/cereal/include"
+        cp -R "${cereal_src}" "${SRC_DIR}/openfhe/third-party/cereal/include/"
+        break
+    fi
+done
 python3 - <<PY
 for rel, inc in (
     ("src/core/lib/math/discretegaussiangeneratorgeneric.cpp", "#include <algorithm>"),
