@@ -1,8 +1,7 @@
 {
   "metadata": {
-    "source": "Published FSE 2026 Paper Reference Results (30 independent 24-hour trials)",
-    "paper_doi": "10.1145/3808109",
-    "note": "Archived published paper numbers for side-by-side comparison with fresh local runs. Never substitute these values for live experiment measurements."
+    "source": "FSE 2026 Paper Reference Results (30 independent 24-hour trials)",
+    "paper_doi": "10.1145/3808109"
   },
   "table2_bugs_by_tool": {
     "Eidolon": {"count": 20, "bug_ids": [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20]},

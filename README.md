@@ -130,8 +130,6 @@ bash experiments/run_all.sh --full
 | **Section 7** (Tables 7–9) | `python3 experiments/run_ablations.py` | Runs $\tau_{\text{low}}$ sensitivity (`3%`/`5%`/`10%`), mutator ablation, and seed-corpus ablation |
 | **Analysis & Plots** | `python3 experiments/analyze_results.py` | Computes Mann-Whitney U $p$-values, Vargha-Delaney $A_{12}$, Markdown summary, and SVG plots |
 
-*Note*: Fuzzing is inherently stochastic and hardware-dependent; live runs produce genuine local measurements and are presented side by side with the archived 30×24h published paper results in [`experiments/paper_baseline_tables.json`](experiments/paper_baseline_tables.json).
-
 ---
 
 ## Discovered Bugs (Paper Table 1)
