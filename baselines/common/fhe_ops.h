@@ -10,21 +10,14 @@
 #include <string>
 #include <vector>
 
-enum class FheOpKind : uint8_t {
-    ADD_CT_CT = 0,
-    ADD_CT_PT = 1,
-    SUB_CT_CT = 2,
+// Exact API subset shared with Eidolon's adapters (no unshared APIs like EvalSquare/EvalSub)
+enum class FheApiOp : uint8_t {
+    ENC_DEC = 0,
+    ADD_CT_CT = 1,
+    ADD_CT_PT = 2,
     MULT_CT_CT = 3,
     MULT_CT_PT = 4,
-    SQUARE = 5,
-    NEGATE = 6,
-    NUM_OPS = 7
-};
-
-struct ApiStep {
-    FheOpKind op;
-    int64_t int_arg = 1;
-    double real_arg = 1.0;
+    NUM_OPS = 5
 };
 
 struct BaselineStats {
@@ -85,9 +78,9 @@ private:
 };
 
 struct OpEvalOutcome {
-    bool supported = false;     // Successfully encoded/encrypted (counts toward SIC)
-    bool valid = false;         // Completed & decrypted matching expected result (counts toward VIC)
-    bool discrepancy = false;   // Non-overflow mismatch observed
+    bool supported = false;
+    bool valid = false;
+    bool discrepancy = false;
     std::string fhe_result;
     std::string expected_result;
 };
@@ -102,18 +95,14 @@ public:
     const std::string& library() const { return lib_; }
     const std::string& mode() const { return mode_; }
 
-    // Execute a sequence of FHE API calls on an integer input x
-    OpEvalOutcome eval_int_sequence(int64_t x, const std::vector<ApiStep>& steps);
+    // Single / repeated primitive FHE API call (no arithmetic expression tree; Paper Fig. 3a)
+    OpEvalOutcome eval_int_api(int64_t a, int64_t b, FheApiOp op, uint32_t repeat_depth = 1);
+    OpEvalOutcome eval_real_api(double a, double b, FheApiOp op, uint32_t repeat_depth = 1);
+    OpEvalOutcome eval_bool_gate(uint8_t bit_a, uint8_t bit_b, uint8_t gate_id);
 
-    // Execute a sequence of FHE API calls on a real input x (CKKS)
-    OpEvalOutcome eval_real_sequence(double x, const std::vector<ApiStep>& steps);
-
-    // Execute a sequence of boolean gates on BinFHE / TFHE
-    OpEvalOutcome eval_bool_sequence(const std::vector<uint8_t>& bits, const std::vector<uint8_t>& gates);
-
-    // Cross-order differential check (used by Cryptofuzz / CDF harnesses)
-    OpEvalOutcome eval_int_differential(int64_t a, int64_t b, FheOpKind op);
-    OpEvalOutcome eval_real_differential(double a, double b, FheOpKind op);
+    // Standard-only polynomial evaluation (for grammar-based Peach without equivalence oracle or noise feedback)
+    OpEvalOutcome eval_int_poly_standard(int64_t x, const std::vector<int64_t>& coeffs);
+    OpEvalOutcome eval_real_poly_standard(double x, const std::vector<double>& coeffs);
 
 private:
     struct Impl;

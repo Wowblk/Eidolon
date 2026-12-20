@@ -215,14 +215,92 @@ def render_fig9_svg(rq3_data: dict, out_path: Path) -> None:
     out_path.write_text("\n".join(lines))
 
 
+def write_paper_reference_report(paper: dict, bugs_data: dict, out_path: Path) -> None:
+    """Render all published FSE 2026 reference tables (Tables 1-9) clearly labeled as archived paper data."""
+    md = [
+        "# Published FSE 2026 Paper Reference Tables (Archived 30×24h Results)",
+        "",
+        "> **Provenance**: These values are the published results from *Eidolon: Perform Noise-Aware Fuzzing on FHE "
+        "Libraries via Equivalence Expression Transformation* (FSE 2026, DOI: 10.1145/3808109, 30 independent 24-hour trials). "
+        "They are archived for side-by-side reference and are kept strictly separate from live local fuzzing runs.",
+        "",
+        "## Table 1: Discovered Bugs (20 Total, 12 CVEs, 15 Confirmed, 13 Fixed)",
+        "",
+        "| # | Library | ID | Status | Time to Find | Description |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for b in bugs_data["bugs"]:
+        md.append(
+            f"| {b['bug_number']} | {b['library']} | `{b['id']}` | {b['status']} | "
+            f"{b['time_to_find_display']} | {b['description']} |"
+        )
+    md += [
+        "",
+        "## Table 2: Bugs Detected by Tool",
+        "",
+        "| Tool | Bug Count | Bug IDs |",
+        "| --- | --- | --- |",
+    ]
+    for tool, info in paper["table2_bugs_by_tool"].items():
+        ids = ", ".join(f"#{i}" for i in info["bug_ids"]) if info["bug_ids"] else "-"
+        md.append(f"| {tool} | {info['count']} | {ids} |")
+    md += [
+        "",
+        "## Table 4: Valid Input Generation Across Mutation Strategies (SIC = 10,000)",
+        "",
+        "| Library | SIC | VIC-Random | VIC-Coverage | VIC-NoiseAware | Improvement |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for lib, row in paper["table4_valid_input_strategies"].items():
+        md.append(
+            f"| {lib} | {row['SIC']:,} | {row['VIC_Random']:,} | {row['VIC_Coverage']:,} | "
+            f"**{row['VIC_NoiseAware']:,}** | {row['Improvement']} |"
+        )
+    md += [
+        "",
+        "## Table 5: Valid Input Ratio Across Fuzzers (24h)",
+        "",
+        "| Library | Eidolon | CLFuzz | Cryptofuzz | CDF | Peach |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for lib, row in paper["table5_valid_input_ratio_24h"].items():
+        cells = [f"{row[t]['ratio_pct']}% ({row[t]['valid']:,}/{row[t]['total']:,})"
+                 for t in ("Eidolon", "CLFuzz", "Cryptofuzz", "CDF", "Peach")]
+        md.append(f"| {lib} | " + " | ".join(cells) + " |")
+    md += [
+        "",
+        "## Table 6: 24-Hour Code Coverage (`ft:`)",
+        "",
+        "| Library | Tool | Coverage (`ft:`) | Improvement | $p$-value | $A_{12}$ |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for lib, row in paper["table6_coverage_24h"].items():
+        for tool in ("Eidolon", "CLFuzz", "Cryptofuzz", "CDF", "Peach"):
+            info = row[tool]
+            if tool == "Eidolon":
+                md.append(f"| {lib} | **{tool}** | **{info['ft']:,}** | - | - | - |")
+            else:
+                md.append(
+                    f"| {lib} | {tool} | {info['ft']:,} | {info['improvement_pct']}% | "
+                    f"{info['p_value']:.2e} | {info['a12']} |"
+                )
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text("\n".join(md) + "\n")
+    print(f"Wrote published paper reference tables to {out_path}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Analyze Eidolon & baseline experiment results")
     parser.add_argument("--runs-dir", type=Path, default=ROOT / "results" / "runs")
     parser.add_argument("--report", type=Path, default=ROOT / "results" / "runs" / "reproduction_report.md")
+    parser.add_argument("--paper-reference", action="store_true",
+                        help="Also export standalone published FSE 2026 reference tables (clearly labeled)")
     args = parser.parse_args()
 
     paper = json.loads(PAPER_REF.read_text())
     bugs_data = json.loads(BUGS_JSON.read_text())
+    if args.paper_reference:
+        write_paper_reference_report(paper, bugs_data, args.runs_dir / "paper_reference_tables.md")
 
     rq1_p = args.runs_dir / "rq1_bugs.json"
     rq2_p = args.runs_dir / "rq2_valid_inputs.json"

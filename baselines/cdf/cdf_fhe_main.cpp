@@ -1,18 +1,15 @@
 // CDF (Crypto Differential Fuzzer) FHE Adaptation Harness (Paper Sections 3 & 6)
-// Stateless differential cryptographic API fuzzing: generates unconstrained random
-// operands and arbitrary-length operation chains without noise awareness or
-// FHE-specific arithmetic expression modeling.
+// Stateless random differential API fuzzing over primitive FHE calls with
+// unbounded scalars and noise-blind depths.
 
 #include "../common/fhe_ops.h"
 
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
-#include <cstring>
 #include <iostream>
 #include <random>
 #include <string>
-#include <vector>
 
 static BaselineFheEngine g_engine;
 static std::string g_lib;
@@ -54,45 +51,31 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     std::mt19937_64 rng(seed_val);
 
     if ((g_lib == "OpenFHE" && g_mode == "TFHE") || g_lib == "TFHE") {
-        size_t ng = (rng() % 5) + 1;
-        std::vector<uint8_t> bits(ng + 1), gates(ng);
-        for (auto& b : bits) b = static_cast<uint8_t>(rng() & 1);
-        for (auto& g : gates) g = static_cast<uint8_t>(rng() % 7);
-        auto res = g_engine.eval_bool_sequence(bits, gates);
+        auto res = g_engine.eval_bool_gate(
+            static_cast<uint8_t>(rng() & 1),
+            static_cast<uint8_t>(rng() & 1),
+            static_cast<uint8_t>(rng() % 7));
         if (res.supported) st.recordSIC();
         if (res.valid) st.recordVIC();
         baseline_check_sic_limit();
         return 0;
     }
 
-    // Unconstrained random chain length (frequently triggers multiplicative-depth / noise overflow)
-    size_t chain_len = static_cast<size_t>((rng() % 12) + 2);
+    auto op = static_cast<FheApiOp>(rng() % static_cast<uint64_t>(FheApiOp::NUM_OPS));
+    uint32_t rep = static_cast<uint32_t>((rng() % 8) + 1);
 
     if (g_mode == "CKKS") {
-        std::uniform_real_distribution<double> dist(-1e5, 1e5);
-        double x = dist(rng);
-        std::vector<ApiStep> steps;
-        steps.reserve(chain_len);
-        for (size_t i = 0; i < chain_len; ++i) {
-            auto op = static_cast<FheOpKind>(rng() % static_cast<uint64_t>(FheOpKind::NUM_OPS));
-            steps.push_back({op, 0, dist(rng)});
-        }
-        auto res = g_engine.eval_real_sequence(x, steps);
+        std::uniform_real_distribution<double> dist(-1e6, 1e6);
+        auto res = g_engine.eval_real_api(dist(rng), dist(rng), op, rep);
         if (res.supported) st.recordSIC();
         if (res.valid) st.recordVIC();
         baseline_check_sic_limit();
         return 0;
     }
 
-    int64_t x = static_cast<int64_t>(rng() % 200000) - 100000;
-    std::vector<ApiStep> steps;
-    steps.reserve(chain_len);
-    for (size_t i = 0; i < chain_len; ++i) {
-        auto op = static_cast<FheOpKind>(rng() % static_cast<uint64_t>(FheOpKind::NUM_OPS));
-        int64_t arg = static_cast<int64_t>(rng() % 200000) - 100000;
-        steps.push_back({op, arg, 0.0});
-    }
-    auto res = g_engine.eval_int_sequence(x, steps);
+    int64_t a = static_cast<int64_t>(rng() % 200000) - 100000;
+    int64_t b = static_cast<int64_t>(rng() % 200000) - 100000;
+    auto res = g_engine.eval_int_api(a, b, op, rep);
     if (res.supported) st.recordSIC();
     if (res.valid) st.recordVIC();
     baseline_check_sic_limit();

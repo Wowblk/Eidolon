@@ -4,7 +4,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
-#include <sstream>
+#include <map>
 #include <stdexcept>
 
 #include "openfhe.h"
@@ -194,59 +194,54 @@ void BaselineFheEngine::initialize(const std::string& library_name, const std::s
     }
 }
 
-OpEvalOutcome BaselineFheEngine::eval_int_sequence(int64_t x, const std::vector<ApiStep>& steps) {
+OpEvalOutcome BaselineFheEngine::eval_int_api(int64_t a, int64_t b, FheApiOp op, uint32_t repeat_depth) {
     OpEvalOutcome out;
     const int64_t P = impl_->p_mod > 0 ? impl_->p_mod : 65537;
-    int64_t expected = sym_mod(x, P);
+    if (repeat_depth == 0) repeat_depth = 1;
+    int64_t expected = sym_mod(a, P);
 
     try {
         if (lib_ == "OpenFHE") {
-            auto ptxt_x = impl_->ofhe_cc->MakePackedPlaintext({x});
-            auto ct = impl_->ofhe_cc->Encrypt(impl_->ofhe_kp.publicKey, ptxt_x);
+            auto pt_a = impl_->ofhe_cc->MakePackedPlaintext({a});
+            auto ct = impl_->ofhe_cc->Encrypt(impl_->ofhe_kp.publicKey, pt_a);
             out.supported = true;
 
-            for (const auto& s : steps) {
-                int64_t arg = s.int_arg;
-                switch (s.op) {
-                    case FheOpKind::ADD_CT_CT:
-                        ct = impl_->ofhe_cc->EvalAdd(ct, ct);
-                        expected = sym_mod(expected + expected, P);
+            // Out-of-range plaintext values violate encoding domain (valid=false without crashing)
+            if (std::llabs(a) >= P / 2 || std::llabs(b) >= P / 2) {
+                return out;
+            }
+
+            for (uint32_t r = 0; r < repeat_depth; ++r) {
+                switch (op) {
+                    case FheApiOp::ENC_DEC:
                         break;
-                    case FheOpKind::ADD_CT_PT: {
-                        auto pt = impl_->ofhe_cc->MakePackedPlaintext({arg});
-                        ct = impl_->ofhe_cc->EvalAdd(ct, pt);
-                        expected = sym_mod(expected + arg, P);
-                        break;
-                    }
-                    case FheOpKind::SUB_CT_CT: {
-                        auto pt = impl_->ofhe_cc->MakePackedPlaintext({arg});
-                        auto ct_arg = impl_->ofhe_cc->Encrypt(impl_->ofhe_kp.publicKey, pt);
-                        ct = impl_->ofhe_cc->EvalSub(ct, ct_arg);
-                        expected = sym_mod(expected - arg, P);
+                    case FheApiOp::ADD_CT_CT: {
+                        auto pt_b = impl_->ofhe_cc->MakePackedPlaintext({b});
+                        auto ct_b = impl_->ofhe_cc->Encrypt(impl_->ofhe_kp.publicKey, pt_b);
+                        ct = impl_->ofhe_cc->EvalAdd(ct, ct_b);
+                        expected = sym_mod(expected + b, P);
                         break;
                     }
-                    case FheOpKind::MULT_CT_CT: {
-                        auto pt = impl_->ofhe_cc->MakePackedPlaintext({arg});
-                        auto ct_arg = impl_->ofhe_cc->Encrypt(impl_->ofhe_kp.publicKey, pt);
-                        ct = impl_->ofhe_cc->EvalMult(ct, ct_arg);
-                        expected = sym_mod(static_cast<int64_t>((__int128)expected * arg % P), P);
+                    case FheApiOp::ADD_CT_PT: {
+                        auto pt_b = impl_->ofhe_cc->MakePackedPlaintext({b});
+                        ct = impl_->ofhe_cc->EvalAdd(ct, pt_b);
+                        expected = sym_mod(expected + b, P);
                         break;
                     }
-                    case FheOpKind::MULT_CT_PT: {
-                        auto pt = impl_->ofhe_cc->MakePackedPlaintext({arg});
-                        ct = impl_->ofhe_cc->EvalMult(ct, pt);
-                        expected = sym_mod(static_cast<int64_t>((__int128)expected * arg % P), P);
+                    case FheApiOp::MULT_CT_CT: {
+                        auto pt_b = impl_->ofhe_cc->MakePackedPlaintext({b});
+                        auto ct_b = impl_->ofhe_cc->Encrypt(impl_->ofhe_kp.publicKey, pt_b);
+                        ct = impl_->ofhe_cc->EvalMult(ct, ct_b);
+                        expected = sym_mod(static_cast<int64_t>((__int128)expected * b % P), P);
                         break;
                     }
-                    case FheOpKind::SQUARE:
-                        ct = impl_->ofhe_cc->EvalSquare(ct);
-                        expected = sym_mod(static_cast<int64_t>((__int128)expected * expected % P), P);
+                    case FheApiOp::MULT_CT_PT:
+                    default: {
+                        auto pt_b = impl_->ofhe_cc->MakePackedPlaintext({b});
+                        ct = impl_->ofhe_cc->EvalMult(ct, pt_b);
+                        expected = sym_mod(static_cast<int64_t>((__int128)expected * b % P), P);
                         break;
-                    case FheOpKind::NEGATE:
-                    default:
-                        ct = impl_->ofhe_cc->EvalNegate(ct);
-                        expected = sym_mod(-expected, P);
-                        break;
+                    }
                 }
             }
             lbcrypto::Plaintext pt_res;
@@ -258,136 +253,112 @@ OpEvalOutcome BaselineFheEngine::eval_int_sequence(int64_t x, const std::vector<
             out.valid = (got == expected);
             return out;
         } else if (lib_ == "SEAL") {
-            uint64_t x_abs = static_cast<uint64_t>(std::llabs(x)) % static_cast<uint64_t>(P);
-            seal::Plaintext pt_x(u64_hex(x_abs));
+            uint64_t a_abs = static_cast<uint64_t>(std::llabs(a));
+            uint64_t b_abs = static_cast<uint64_t>(std::llabs(b));
+            seal::Plaintext pt_a(u64_hex(a_abs % static_cast<uint64_t>(P)));
             seal::Ciphertext ct;
-            impl_->seal_enc->encrypt(pt_x, ct);
-            if (x < 0 && x_abs != 0) impl_->seal_eval->negate_inplace(ct);
+            impl_->seal_enc->encrypt(pt_a, ct);
+            if (a < 0) impl_->seal_eval->negate_inplace(ct);
             out.supported = true;
 
-            for (const auto& s : steps) {
-                int64_t arg_mod = sym_mod(s.int_arg, P);
-                uint64_t arg_abs = static_cast<uint64_t>(std::llabs(arg_mod));
-                switch (s.op) {
-                    case FheOpKind::ADD_CT_CT:
-                        impl_->seal_eval->add_inplace(ct, ct);
-                        expected = sym_mod(expected + expected, P);
+            if (a_abs >= static_cast<uint64_t>(P) || b_abs >= static_cast<uint64_t>(P)) {
+                return out;
+            }
+
+            for (uint32_t r = 0; r < repeat_depth; ++r) {
+                switch (op) {
+                    case FheApiOp::ENC_DEC:
                         break;
-                    case FheOpKind::ADD_CT_PT: {
-                        seal::Plaintext pt(u64_hex(arg_abs));
-                        if (arg_mod >= 0) impl_->seal_eval->add_plain_inplace(ct, pt);
-                        else impl_->seal_eval->sub_plain_inplace(ct, pt);
-                        expected = sym_mod(expected + arg_mod, P);
-                        break;
-                    }
-                    case FheOpKind::SUB_CT_CT: {
-                        seal::Plaintext pt(u64_hex(arg_abs));
-                        seal::Ciphertext ct_arg;
-                        impl_->seal_enc->encrypt(pt, ct_arg);
-                        if (arg_mod < 0) impl_->seal_eval->negate_inplace(ct_arg);
-                        impl_->seal_eval->sub_inplace(ct, ct_arg);
-                        expected = sym_mod(expected - arg_mod, P);
+                    case FheApiOp::ADD_CT_CT: {
+                        seal::Plaintext pt_b(u64_hex(b_abs));
+                        seal::Ciphertext ct_b;
+                        impl_->seal_enc->encrypt(pt_b, ct_b);
+                        if (b < 0) impl_->seal_eval->negate_inplace(ct_b);
+                        impl_->seal_eval->add_inplace(ct, ct_b);
+                        expected = sym_mod(expected + b, P);
                         break;
                     }
-                    case FheOpKind::MULT_CT_CT: {
-                        seal::Plaintext pt(u64_hex(arg_abs));
-                        seal::Ciphertext ct_arg;
-                        impl_->seal_enc->encrypt(pt, ct_arg);
-                        if (arg_mod < 0) impl_->seal_eval->negate_inplace(ct_arg);
-                        impl_->seal_eval->multiply_inplace(ct, ct_arg);
+                    case FheApiOp::ADD_CT_PT: {
+                        seal::Plaintext pt_b(u64_hex(b_abs));
+                        impl_->seal_eval->add_plain_inplace(ct, pt_b);
+                        expected = sym_mod(expected + static_cast<int64_t>(b_abs), P);
+                        break;
+                    }
+                    case FheApiOp::MULT_CT_CT: {
+                        seal::Plaintext pt_b(u64_hex(b_abs));
+                        seal::Ciphertext ct_b;
+                        impl_->seal_enc->encrypt(pt_b, ct_b);
+                        if (b < 0) impl_->seal_eval->negate_inplace(ct_b);
+                        impl_->seal_eval->multiply_inplace(ct, ct_b);
                         impl_->seal_eval->relinearize_inplace(ct, impl_->seal_relin);
-                        expected = sym_mod(static_cast<int64_t>((__int128)expected * arg_mod % P), P);
+                        expected = sym_mod(static_cast<int64_t>((__int128)expected * b % P), P);
                         break;
                     }
-                    case FheOpKind::MULT_CT_PT: {
-                        if (arg_abs == 0) arg_abs = 1, arg_mod = 1;
-                        seal::Plaintext pt(u64_hex(arg_abs));
-                        impl_->seal_eval->multiply_plain_inplace(ct, pt);
-                        if (arg_mod < 0) impl_->seal_eval->negate_inplace(ct);
-                        expected = sym_mod(static_cast<int64_t>((__int128)expected * arg_mod % P), P);
+                    case FheApiOp::MULT_CT_PT:
+                    default: {
+                        if (b_abs == 0) return out;
+                        seal::Plaintext pt_b(u64_hex(b_abs));
+                        seal::Ciphertext dst;
+                        impl_->seal_eval->multiply_plain(ct, pt_b, dst);
+                        ct = dst;
+                        expected = sym_mod(static_cast<int64_t>((__int128)expected * static_cast<int64_t>(b_abs) % P), P);
                         break;
                     }
-                    case FheOpKind::SQUARE:
-                        impl_->seal_eval->square_inplace(ct);
-                        impl_->seal_eval->relinearize_inplace(ct, impl_->seal_relin);
-                        expected = sym_mod(static_cast<int64_t>((__int128)expected * expected % P), P);
-                        break;
-                    case FheOpKind::NEGATE:
-                    default:
-                        impl_->seal_eval->negate_inplace(ct);
-                        expected = sym_mod(-expected, P);
-                        break;
                 }
             }
             int budget = impl_->seal_dec->invariant_noise_budget(ct);
             seal::Plaintext pt_res;
             impl_->seal_dec->decrypt(ct, pt_res);
             std::string hex_val = pt_res.to_string();
-            int64_t got = 0;
-            if (hex_val != "0" && hex_val.size() <= 16) {
-                got = static_cast<int64_t>(std::stoull(hex_val, nullptr, 16));
-            }
-            if (mode_ == "BFV") {
-                int64_t exp_pos = pos_mod(expected, P);
-                int64_t got_pos = pos_mod(got, P);
-                out.fhe_result = std::to_string(got_pos);
-                out.expected_result = std::to_string(exp_pos);
-                out.valid = (budget > 0 && got_pos == exp_pos);
-            } else {
-                int64_t got_sym = sym_mod(got, P);
-                out.fhe_result = std::to_string(got_sym);
-                out.expected_result = std::to_string(expected);
-                out.valid = (budget > 0 && got_sym == expected);
-            }
+            int64_t got = (hex_val == "0" || hex_val.size() > 16)
+                        ? 0 : static_cast<int64_t>(std::stoull(hex_val, nullptr, 16));
+            int64_t got_cmp = (mode_ == "BFV") ? pos_mod(got, P) : sym_mod(got, P);
+            int64_t exp_cmp = (mode_ == "BFV") ? pos_mod(expected, P) : sym_mod(expected, P);
+            out.fhe_result = std::to_string(got_cmp);
+            out.expected_result = std::to_string(exp_cmp);
+            out.valid = (budget > 0 && got_cmp == exp_cmp);
             return out;
         } else if (lib_ == "HELib") {
-            helib::Ptxt<helib::BGV> pt_x(*impl_->helib_ctx);
-            pt_x[0] = pos_mod(x, P);
+            helib::Ptxt<helib::BGV> pt_a(*impl_->helib_ctx);
+            pt_a[0] = pos_mod(a, P);
             helib::Ctxt ct(*impl_->helib_pk);
-            impl_->helib_pk->Encrypt(ct, pt_x);
+            impl_->helib_pk->Encrypt(ct, pt_a);
             out.supported = true;
 
-            for (const auto& s : steps) {
-                int64_t arg = sym_mod(s.int_arg, P);
-                switch (s.op) {
-                    case FheOpKind::ADD_CT_CT:
-                        ct += ct;
-                        expected = sym_mod(expected + expected, P);
+            if (std::llabs(a) >= P || std::llabs(b) >= P) {
+                return out;
+            }
+
+            for (uint32_t r = 0; r < repeat_depth; ++r) {
+                switch (op) {
+                    case FheApiOp::ENC_DEC:
                         break;
-                    case FheOpKind::ADD_CT_PT:
-                        ct.addConstant(NTL::ZZX(pos_mod(arg, P)));
-                        expected = sym_mod(expected + arg, P);
-                        break;
-                    case FheOpKind::SUB_CT_CT: {
-                        helib::Ptxt<helib::BGV> pt_a(*impl_->helib_ctx);
-                        pt_a[0] = pos_mod(arg, P);
-                        helib::Ctxt ct_a(*impl_->helib_pk);
-                        impl_->helib_pk->Encrypt(ct_a, pt_a);
-                        ct -= ct_a;
-                        expected = sym_mod(expected - arg, P);
+                    case FheApiOp::ADD_CT_CT: {
+                        helib::Ptxt<helib::BGV> pt_b(*impl_->helib_ctx);
+                        pt_b[0] = pos_mod(b, P);
+                        helib::Ctxt ct_b(*impl_->helib_pk);
+                        impl_->helib_pk->Encrypt(ct_b, pt_b);
+                        ct += ct_b;
+                        expected = sym_mod(expected + b, P);
                         break;
                     }
-                    case FheOpKind::MULT_CT_CT: {
-                        helib::Ptxt<helib::BGV> pt_a(*impl_->helib_ctx);
-                        pt_a[0] = pos_mod(arg, P);
-                        helib::Ctxt ct_a(*impl_->helib_pk);
-                        impl_->helib_pk->Encrypt(ct_a, pt_a);
-                        ct.multiplyBy(ct_a);
-                        expected = sym_mod(static_cast<int64_t>((__int128)expected * arg % P), P);
+                    case FheApiOp::ADD_CT_PT:
+                        ct.addConstant(NTL::ZZX(pos_mod(b, P)));
+                        expected = sym_mod(expected + b, P);
+                        break;
+                    case FheApiOp::MULT_CT_CT: {
+                        helib::Ptxt<helib::BGV> pt_b(*impl_->helib_ctx);
+                        pt_b[0] = pos_mod(b, P);
+                        helib::Ctxt ct_b(*impl_->helib_pk);
+                        impl_->helib_pk->Encrypt(ct_b, pt_b);
+                        ct.multiplyBy(ct_b);
+                        expected = sym_mod(static_cast<int64_t>((__int128)expected * b % P), P);
                         break;
                     }
-                    case FheOpKind::MULT_CT_PT:
-                        ct.multByConstant(NTL::ZZX(pos_mod(arg, P)));
-                        expected = sym_mod(static_cast<int64_t>((__int128)expected * arg % P), P);
-                        break;
-                    case FheOpKind::SQUARE:
-                        ct.square();
-                        expected = sym_mod(static_cast<int64_t>((__int128)expected * expected % P), P);
-                        break;
-                    case FheOpKind::NEGATE:
+                    case FheApiOp::MULT_CT_PT:
                     default:
-                        ct.negate();
-                        expected = sym_mod(-expected, P);
+                        ct.multByConstant(NTL::ZZX(pos_mod(b, P)));
+                        expected = sym_mod(static_cast<int64_t>((__int128)expected * b % P), P);
                         break;
                 }
             }
@@ -406,56 +377,47 @@ OpEvalOutcome BaselineFheEngine::eval_int_sequence(int64_t x, const std::vector<
     return out;
 }
 
-OpEvalOutcome BaselineFheEngine::eval_real_sequence(double x, const std::vector<ApiStep>& steps) {
+OpEvalOutcome BaselineFheEngine::eval_real_api(double a, double b, FheApiOp op, uint32_t repeat_depth) {
     OpEvalOutcome out;
-    if (!std::isfinite(x)) return out;
-    double expected = x;
+    if (!std::isfinite(a) || !std::isfinite(b)) return out;
+    if (repeat_depth == 0) repeat_depth = 1;
+    double expected = a;
     const double tol = 0.5;
 
     try {
         if (lib_ == "OpenFHE") {
-            auto pt_x = impl_->ofhe_cc->MakeCKKSPackedPlaintext(std::vector<double>{x});
-            auto ct = impl_->ofhe_cc->Encrypt(impl_->ofhe_kp.publicKey, pt_x);
+            auto pt_a = impl_->ofhe_cc->MakeCKKSPackedPlaintext(std::vector<double>{a});
+            auto ct = impl_->ofhe_cc->Encrypt(impl_->ofhe_kp.publicKey, pt_a);
             out.supported = true;
 
-            for (const auto& s : steps) {
-                double arg = s.real_arg;
-                if (!std::isfinite(arg)) { out.valid = false; return out; }
-                switch (s.op) {
-                    case FheOpKind::ADD_CT_CT:
-                        ct = impl_->ofhe_cc->EvalAdd(ct, ct);
-                        expected += expected;
+            for (uint32_t r = 0; r < repeat_depth; ++r) {
+                switch (op) {
+                    case FheApiOp::ENC_DEC:
                         break;
-                    case FheOpKind::ADD_CT_PT:
-                        ct = impl_->ofhe_cc->EvalAdd(ct, arg);
-                        expected += arg;
-                        break;
-                    case FheOpKind::SUB_CT_CT:
-                        ct = impl_->ofhe_cc->EvalSub(ct, arg);
-                        expected -= arg;
-                        break;
-                    case FheOpKind::MULT_CT_CT: {
-                        auto pt_a = impl_->ofhe_cc->MakeCKKSPackedPlaintext(std::vector<double>{arg});
-                        auto ct_a = impl_->ofhe_cc->Encrypt(impl_->ofhe_kp.publicKey, pt_a);
-                        ct = impl_->ofhe_cc->EvalMult(ct, ct_a);
-                        ct = impl_->ofhe_cc->Rescale(ct);
-                        expected *= arg;
+                    case FheApiOp::ADD_CT_CT: {
+                        auto pt_b = impl_->ofhe_cc->MakeCKKSPackedPlaintext(std::vector<double>{b});
+                        auto ct_b = impl_->ofhe_cc->Encrypt(impl_->ofhe_kp.publicKey, pt_b);
+                        ct = impl_->ofhe_cc->EvalAdd(ct, ct_b);
+                        expected += b;
                         break;
                     }
-                    case FheOpKind::MULT_CT_PT:
-                        ct = impl_->ofhe_cc->EvalMult(ct, arg);
-                        ct = impl_->ofhe_cc->Rescale(ct);
-                        expected *= arg;
+                    case FheApiOp::ADD_CT_PT:
+                        ct = impl_->ofhe_cc->EvalAdd(ct, b);
+                        expected += b;
                         break;
-                    case FheOpKind::SQUARE:
-                        ct = impl_->ofhe_cc->EvalSquare(ct);
+                    case FheApiOp::MULT_CT_CT: {
+                        auto pt_b = impl_->ofhe_cc->MakeCKKSPackedPlaintext(std::vector<double>{b});
+                        auto ct_b = impl_->ofhe_cc->Encrypt(impl_->ofhe_kp.publicKey, pt_b);
+                        ct = impl_->ofhe_cc->EvalMult(ct, ct_b);
                         ct = impl_->ofhe_cc->Rescale(ct);
-                        expected *= expected;
+                        expected *= b;
                         break;
-                    case FheOpKind::NEGATE:
+                    }
+                    case FheApiOp::MULT_CT_PT:
                     default:
-                        ct = impl_->ofhe_cc->EvalNegate(ct);
-                        expected = -expected;
+                        ct = impl_->ofhe_cc->EvalMult(ct, b);
+                        ct = impl_->ofhe_cc->Rescale(ct);
+                        expected *= b;
                         break;
                 }
             }
@@ -469,68 +431,58 @@ OpEvalOutcome BaselineFheEngine::eval_real_sequence(double x, const std::vector<
                          std::abs(got - expected) <= tol * std::max(1.0, std::abs(expected) * 0.01));
             return out;
         } else if (lib_ == "SEAL") {
-            seal::Plaintext pt_x;
-            impl_->seal_ckks->encode(x, impl_->seal_scale, pt_x);
+            seal::Plaintext pt_a;
+            impl_->seal_ckks->encode(a, impl_->seal_scale, pt_a);
             seal::Ciphertext ct;
-            impl_->seal_enc->encrypt(pt_x, ct);
+            impl_->seal_enc->encrypt(pt_a, ct);
             out.supported = true;
 
-            for (const auto& s : steps) {
-                double arg = s.real_arg;
-                if (!std::isfinite(arg)) { out.valid = false; return out; }
-                switch (s.op) {
-                    case FheOpKind::ADD_CT_CT:
-                        impl_->seal_eval->add_inplace(ct, ct);
-                        expected += expected;
+            for (uint32_t r = 0; r < repeat_depth; ++r) {
+                switch (op) {
+                    case FheApiOp::ENC_DEC:
                         break;
-                    case FheOpKind::ADD_CT_PT: {
-                        seal::Plaintext pt;
-                        impl_->seal_ckks->encode(arg, ct.scale(), pt);
-                        impl_->seal_eval->mod_switch_to_inplace(pt, ct.parms_id());
-                        impl_->seal_eval->add_plain_inplace(ct, pt);
-                        expected += arg;
+                    case FheApiOp::ADD_CT_CT: {
+                        seal::Plaintext pt_b;
+                        impl_->seal_ckks->encode(b, ct.scale(), pt_b);
+                        seal::Ciphertext ct_b;
+                        impl_->seal_enc->encrypt(pt_b, ct_b);
+                        impl_->seal_eval->mod_switch_to_inplace(ct_b, ct.parms_id());
+                        impl_->seal_eval->add_inplace(ct, ct_b);
+                        expected += b;
                         break;
                     }
-                    case FheOpKind::SUB_CT_CT: {
-                        seal::Plaintext pt;
-                        impl_->seal_ckks->encode(arg, ct.scale(), pt);
-                        impl_->seal_eval->mod_switch_to_inplace(pt, ct.parms_id());
-                        impl_->seal_eval->sub_plain_inplace(ct, pt);
-                        expected -= arg;
+                    case FheApiOp::ADD_CT_PT: {
+                        seal::Plaintext pt_b;
+                        impl_->seal_ckks->encode(b, ct.scale(), pt_b);
+                        impl_->seal_eval->mod_switch_to_inplace(pt_b, ct.parms_id());
+                        impl_->seal_eval->add_plain_inplace(ct, pt_b);
+                        expected += b;
                         break;
                     }
-                    case FheOpKind::MULT_CT_CT: {
-                        seal::Plaintext pt;
-                        impl_->seal_ckks->encode(arg, impl_->seal_scale, pt);
-                        seal::Ciphertext ct_a;
-                        impl_->seal_enc->encrypt(pt, ct_a);
-                        impl_->seal_eval->mod_switch_to_inplace(ct_a, ct.parms_id());
-                        impl_->seal_eval->multiply_inplace(ct, ct_a);
+                    case FheApiOp::MULT_CT_CT: {
+                        seal::Plaintext pt_b;
+                        impl_->seal_ckks->encode(b, impl_->seal_scale, pt_b);
+                        seal::Ciphertext ct_b;
+                        impl_->seal_enc->encrypt(pt_b, ct_b);
+                        impl_->seal_eval->mod_switch_to_inplace(ct_b, ct.parms_id());
+                        impl_->seal_eval->multiply_inplace(ct, ct_b);
                         impl_->seal_eval->relinearize_inplace(ct, impl_->seal_relin);
                         impl_->seal_eval->rescale_to_next_inplace(ct);
-                        expected *= arg;
+                        expected *= b;
                         break;
                     }
-                    case FheOpKind::MULT_CT_PT: {
-                        seal::Plaintext pt;
-                        impl_->seal_ckks->encode(arg, impl_->seal_scale, pt);
-                        impl_->seal_eval->mod_switch_to_inplace(pt, ct.parms_id());
-                        impl_->seal_eval->multiply_plain_inplace(ct, pt);
-                        impl_->seal_eval->rescale_to_next_inplace(ct);
-                        expected *= arg;
+                    case FheApiOp::MULT_CT_PT:
+                    default: {
+                        seal::Plaintext pt_b;
+                        impl_->seal_ckks->encode(b, impl_->seal_scale, pt_b);
+                        impl_->seal_eval->mod_switch_to_inplace(pt_b, ct.parms_id());
+                        seal::Ciphertext dst;
+                        impl_->seal_eval->multiply_plain(ct, pt_b, dst);
+                        impl_->seal_eval->rescale_to_next_inplace(dst);
+                        ct = dst;
+                        expected *= b;
                         break;
                     }
-                    case FheOpKind::SQUARE:
-                        impl_->seal_eval->square_inplace(ct);
-                        impl_->seal_eval->relinearize_inplace(ct, impl_->seal_relin);
-                        impl_->seal_eval->rescale_to_next_inplace(ct);
-                        expected *= expected;
-                        break;
-                    case FheOpKind::NEGATE:
-                    default:
-                        impl_->seal_eval->negate_inplace(ct);
-                        expected = -expected;
-                        break;
                 }
             }
             seal::Plaintext pt_res;
@@ -545,59 +497,49 @@ OpEvalOutcome BaselineFheEngine::eval_real_sequence(double x, const std::vector<
             return out;
         } else if (lib_ == "HELib") {
             long nslots = impl_->helib_ctx->getNSlots();
-            std::vector<double> vx(nslots, 0.0);
-            vx[0] = x;
-            helib::PtxtArray pt_x(*impl_->helib_ctx, vx);
+            std::vector<double> va(nslots, 0.0);
+            va[0] = a;
+            helib::PtxtArray pt_a(*impl_->helib_ctx, va);
             helib::Ctxt ct(*impl_->helib_pk);
-            pt_x.encrypt(ct);
+            pt_a.encrypt(ct);
             out.supported = true;
 
-            for (const auto& s : steps) {
-                double arg = s.real_arg;
-                if (!std::isfinite(arg)) { out.valid = false; return out; }
-                switch (s.op) {
-                    case FheOpKind::ADD_CT_CT:
-                        ct += ct;
-                        expected += expected;
+            for (uint32_t r = 0; r < repeat_depth; ++r) {
+                switch (op) {
+                    case FheApiOp::ENC_DEC:
                         break;
-                    case FheOpKind::ADD_CT_PT: {
-                        std::vector<double> va(nslots, 0.0);
-                        va[0] = arg;
-                        helib::PtxtArray pt_a(*impl_->helib_ctx, va);
-                        ct += pt_a;
-                        expected += arg;
+                    case FheApiOp::ADD_CT_CT: {
+                        std::vector<double> vb(nslots, 0.0);
+                        vb[0] = b;
+                        helib::PtxtArray pt_b(*impl_->helib_ctx, vb);
+                        helib::Ctxt ct_b(*impl_->helib_pk);
+                        pt_b.encrypt(ct_b);
+                        ct += ct_b;
+                        expected += b;
                         break;
                     }
-                    case FheOpKind::SUB_CT_CT: {
-                        std::vector<double> va(nslots, 0.0);
-                        va[0] = arg;
-                        helib::PtxtArray pt_a(*impl_->helib_ctx, va);
-                        ct -= pt_a;
-                        expected -= arg;
+                    case FheApiOp::ADD_CT_PT: {
+                        std::vector<double> vb(nslots, 0.0);
+                        vb[0] = b;
+                        helib::PtxtArray pt_b(*impl_->helib_ctx, vb);
+                        ct += pt_b;
+                        expected += b;
                         break;
                     }
-                    case FheOpKind::MULT_CT_CT: {
-                        std::vector<double> va(nslots, 0.0);
-                        va[0] = arg;
-                        helib::PtxtArray pt_a(*impl_->helib_ctx, va);
-                        helib::Ctxt ct_a(*impl_->helib_pk);
-                        pt_a.encrypt(ct_a);
-                        ct *= ct_a;
-                        expected *= arg;
+                    case FheApiOp::MULT_CT_CT: {
+                        std::vector<double> vb(nslots, 0.0);
+                        vb[0] = b;
+                        helib::PtxtArray pt_b(*impl_->helib_ctx, vb);
+                        helib::Ctxt ct_b(*impl_->helib_pk);
+                        pt_b.encrypt(ct_b);
+                        ct *= ct_b;
+                        expected *= b;
                         break;
                     }
-                    case FheOpKind::MULT_CT_PT:
-                        ct *= arg;
-                        expected *= arg;
-                        break;
-                    case FheOpKind::SQUARE:
-                        ct.square();
-                        expected *= expected;
-                        break;
-                    case FheOpKind::NEGATE:
+                    case FheApiOp::MULT_CT_PT:
                     default:
-                        ct.negate();
-                        expected = -expected;
+                        ct *= b;
+                        expected *= b;
                         break;
                 }
             }
@@ -619,64 +561,47 @@ OpEvalOutcome BaselineFheEngine::eval_real_sequence(double x, const std::vector<
     return out;
 }
 
-OpEvalOutcome BaselineFheEngine::eval_bool_sequence(const std::vector<uint8_t>& bits,
-                                                    const std::vector<uint8_t>& gates) {
+OpEvalOutcome BaselineFheEngine::eval_bool_gate(uint8_t bit_a, uint8_t bit_b, uint8_t gate_id) {
     OpEvalOutcome out;
-    if (bits.size() < 2) return out;
+    int a = bit_a & 1, b = bit_b & 1;
     try {
         if (lib_ == "OpenFHE" && mode_ == "TFHE") {
-            int b_acc = bits[0] & 1;
-            auto ct_acc = impl_->ofhe_bin.Encrypt(impl_->ofhe_bin_sk, b_acc);
+            auto ct1 = impl_->ofhe_bin.Encrypt(impl_->ofhe_bin_sk, a);
+            auto ct2 = impl_->ofhe_bin.Encrypt(impl_->ofhe_bin_sk, b);
             out.supported = true;
-
-            size_t n = std::min(gates.size(), bits.size() - 1);
-            for (size_t i = 0; i < n; ++i) {
-                int b2 = bits[i + 1] & 1;
-                auto ct2 = impl_->ofhe_bin.Encrypt(impl_->ofhe_bin_sk, b2);
-                switch (gates[i] % 7) {
-                    case 0: ct_acc = impl_->ofhe_bin.EvalBinGate(lbcrypto::AND, ct_acc, ct2); b_acc = (b_acc && b2); break;
-                    case 1: ct_acc = impl_->ofhe_bin.EvalBinGate(lbcrypto::OR, ct_acc, ct2);  b_acc = (b_acc || b2); break;
-                    case 2: ct_acc = impl_->ofhe_bin.EvalBinGate(lbcrypto::NAND, ct_acc, ct2); b_acc = !(b_acc && b2); break;
-                    case 3: ct_acc = impl_->ofhe_bin.EvalBinGate(lbcrypto::NOR, ct_acc, ct2);  b_acc = !(b_acc || b2); break;
-                    case 4: ct_acc = impl_->ofhe_bin.EvalBinGate(lbcrypto::XOR, ct_acc, ct2);  b_acc = (b_acc != b2); break;
-                    case 5: ct_acc = impl_->ofhe_bin.EvalBinGate(lbcrypto::XNOR, ct_acc, ct2); b_acc = (b_acc == b2); break;
-                    default: ct_acc = impl_->ofhe_bin.EvalNOT(ct_acc); b_acc = !b_acc; break;
-                }
+            lbcrypto::LWECiphertext res;
+            int exp = 0;
+            switch (gate_id % 7) {
+                case 0: res = impl_->ofhe_bin.EvalBinGate(lbcrypto::AND, ct1, ct2); exp = (a && b); break;
+                case 1: res = impl_->ofhe_bin.EvalBinGate(lbcrypto::OR, ct1, ct2);  exp = (a || b); break;
+                case 2: res = impl_->ofhe_bin.EvalBinGate(lbcrypto::NAND, ct1, ct2); exp = !(a && b); break;
+                case 3: res = impl_->ofhe_bin.EvalBinGate(lbcrypto::NOR, ct1, ct2);  exp = !(a || b); break;
+                case 4: res = impl_->ofhe_bin.EvalBinGate(lbcrypto::XOR, ct1, ct2);  exp = (a != b); break;
+                case 5: res = impl_->ofhe_bin.EvalBinGate(lbcrypto::XNOR, ct1, ct2); exp = (a == b); break;
+                default: res = impl_->ofhe_bin.EvalNOT(ct1); exp = !a; break;
             }
             lbcrypto::LWEPlaintext dec = 0;
-            impl_->ofhe_bin.Decrypt(impl_->ofhe_bin_sk, ct_acc, &dec);
-            out.fhe_result = std::to_string(dec);
-            out.expected_result = std::to_string(b_acc);
-            out.valid = (static_cast<int>(dec) == b_acc);
+            impl_->ofhe_bin.Decrypt(impl_->ofhe_bin_sk, res, &dec);
+            out.valid = (static_cast<int>(dec) == exp);
             return out;
         } else if (lib_ == "TFHE") {
-            int b_acc = bits[0] & 1;
-            LweSample* ct_acc = new_LweSample(impl_->tfhe_params->in_out_params);
+            LweSample* ct1 = new_LweSample(impl_->tfhe_params->in_out_params);
             LweSample* ct2 = new_LweSample(impl_->tfhe_params->in_out_params);
-            LweSample* tmp = new_LweSample(impl_->tfhe_params->in_out_params);
-            bootsSymEncrypt(ct_acc, b_acc, impl_->tfhe_sk);
+            LweSample* res = new_LweSample(impl_->tfhe_params->in_out_params);
+            bootsSymEncrypt(ct1, a, impl_->tfhe_sk);
+            bootsSymEncrypt(ct2, b, impl_->tfhe_sk);
             out.supported = true;
-
-            size_t n = std::min<size_t>(std::min(gates.size(), bits.size() - 1), 3);
-            for (size_t i = 0; i < n; ++i) {
-                int b2 = bits[i + 1] & 1;
-                bootsSymEncrypt(ct2, b2, impl_->tfhe_sk);
-                switch (gates[i] % 5) {
-                    case 0: bootsAND(tmp, ct_acc, ct2, impl_->tfhe_ck); b_acc = (b_acc && b2); break;
-                    case 1: bootsOR(tmp, ct_acc, ct2, impl_->tfhe_ck);  b_acc = (b_acc || b2); break;
-                    case 2: bootsXOR(tmp, ct_acc, ct2, impl_->tfhe_ck); b_acc = (b_acc != b2); break;
-                    case 3: bootsNAND(tmp, ct_acc, ct2, impl_->tfhe_ck); b_acc = !(b_acc && b2); break;
-                    default: bootsNOT(tmp, ct_acc, impl_->tfhe_ck); b_acc = !b_acc; break;
-                }
-                bootsCOPY(ct_acc, tmp, impl_->tfhe_ck);
+            int exp = 0;
+            switch (gate_id % 3) {
+                case 0: bootsAND(res, ct1, ct2, impl_->tfhe_ck); exp = (a && b); break;
+                case 1: bootsOR(res, ct1, ct2, impl_->tfhe_ck);  exp = (a || b); break;
+                default: bootsXOR(res, ct1, ct2, impl_->tfhe_ck); exp = (a != b); break;
             }
-            int dec = bootsSymDecrypt(ct_acc, impl_->tfhe_sk);
-            delete_LweSample(ct_acc);
+            int dec = bootsSymDecrypt(res, impl_->tfhe_sk);
+            delete_LweSample(ct1);
             delete_LweSample(ct2);
-            delete_LweSample(tmp);
-            out.fhe_result = std::to_string(dec);
-            out.expected_result = std::to_string(b_acc);
-            out.valid = (dec == b_acc);
+            delete_LweSample(res);
+            out.valid = (dec == exp);
             return out;
         }
     } catch (const std::exception&) {
@@ -685,33 +610,236 @@ OpEvalOutcome BaselineFheEngine::eval_bool_sequence(const std::vector<uint8_t>& 
     return out;
 }
 
-OpEvalOutcome BaselineFheEngine::eval_int_differential(int64_t a, int64_t b, FheOpKind op) {
-    // Differential commutativity / algebraic check across two API paths
-    std::vector<ApiStep> s1{{op, b, 0.0}};
-    std::vector<ApiStep> s2{{op, a, 0.0}};
-    auto r1 = eval_int_sequence(a, s1);
-    if (op == FheOpKind::ADD_CT_PT || op == FheOpKind::MULT_CT_CT || op == FheOpKind::MULT_CT_PT) {
-        auto r2 = eval_int_sequence(b, s2);
-        if (r1.valid && r2.valid && r1.fhe_result != r2.fhe_result) {
-            r1.discrepancy = true;
-        }
+OpEvalOutcome BaselineFheEngine::eval_int_poly_standard(int64_t x, const std::vector<int64_t>& coeffs) {
+    OpEvalOutcome out;
+    if (coeffs.empty()) return out;
+    const int64_t P = impl_->p_mod > 0 ? impl_->p_mod : 65537;
+
+    int64_t expected = coeffs[0];
+    for (size_t i = 1; i < coeffs.size(); ++i) {
+        expected = static_cast<int64_t>(((__int128)expected * x + coeffs[i]) % P);
     }
-    return r1;
+    expected = sym_mod(expected, P);
+
+    try {
+        if (lib_ == "OpenFHE") {
+            auto pt_x = impl_->ofhe_cc->MakePackedPlaintext({x});
+            auto ct_x = impl_->ofhe_cc->Encrypt(impl_->ofhe_kp.publicKey, pt_x);
+            out.supported = true;
+            size_t deg = coeffs.size() - 1;
+            auto pt_back = impl_->ofhe_cc->MakePackedPlaintext({coeffs.back()});
+            auto ct_res = impl_->ofhe_cc->Encrypt(impl_->ofhe_kp.publicKey, pt_back);
+            if (deg > 0) {
+                auto ct_pow = ct_x;
+                for (int i = static_cast<int>(deg) - 1; i >= 0; --i) {
+                    if (coeffs[i] != 0) {
+                        auto pt_c = impl_->ofhe_cc->MakePackedPlaintext({coeffs[i]});
+                        auto term = impl_->ofhe_cc->EvalMult(pt_c, ct_pow);
+                        ct_res = impl_->ofhe_cc->EvalAdd(ct_res, term);
+                    }
+                    if (i > 0) ct_pow = impl_->ofhe_cc->EvalMult(ct_pow, ct_x);
+                }
+            }
+            lbcrypto::Plaintext pt_res;
+            impl_->ofhe_cc->Decrypt(impl_->ofhe_kp.secretKey, ct_res, &pt_res);
+            pt_res->SetLength(1);
+            int64_t got = sym_mod(pt_res->GetPackedValue()[0], P);
+            out.valid = (got == expected);
+            return out;
+        } else if (lib_ == "SEAL") {
+            seal::Plaintext pt_x(u64_hex(static_cast<uint64_t>(std::llabs(x)) % static_cast<uint64_t>(P)));
+            seal::Ciphertext ct_x;
+            impl_->seal_enc->encrypt(pt_x, ct_x);
+            if (x < 0) impl_->seal_eval->negate_inplace(ct_x);
+            out.supported = true;
+
+            size_t deg = coeffs.size() - 1;
+            seal::Plaintext pt_back(u64_hex(static_cast<uint64_t>(std::llabs(coeffs.back())) % static_cast<uint64_t>(P)));
+            seal::Ciphertext ct_res;
+            impl_->seal_enc->encrypt(pt_back, ct_res);
+            if (coeffs.back() < 0) impl_->seal_eval->negate_inplace(ct_res);
+            if (deg > 0) {
+                seal::Ciphertext ct_pow = ct_x;
+                for (int i = static_cast<int>(deg) - 1; i >= 0; --i) {
+                    if (coeffs[i] != 0) {
+                        seal::Plaintext pt_c(u64_hex(static_cast<uint64_t>(std::llabs(coeffs[i])) % static_cast<uint64_t>(P)));
+                        seal::Ciphertext term;
+                        impl_->seal_eval->multiply_plain(ct_pow, pt_c, term);
+                        impl_->seal_eval->add_inplace(ct_res, term);
+                    }
+                    if (i > 0) {
+                        impl_->seal_eval->multiply_inplace(ct_pow, ct_x);
+                        impl_->seal_eval->relinearize_inplace(ct_pow, impl_->seal_relin);
+                    }
+                }
+            }
+            int budget = impl_->seal_dec->invariant_noise_budget(ct_res);
+            seal::Plaintext pt_res;
+            impl_->seal_dec->decrypt(ct_res, pt_res);
+            std::string hex_val = pt_res.to_string();
+            int64_t got = (hex_val == "0" || hex_val.size() > 16)
+                        ? 0 : static_cast<int64_t>(std::stoull(hex_val, nullptr, 16));
+            int64_t got_cmp = (mode_ == "BFV") ? pos_mod(got, P) : sym_mod(got, P);
+            int64_t exp_cmp = (mode_ == "BFV") ? pos_mod(expected, P) : sym_mod(expected, P);
+            out.valid = (budget > 0 && got_cmp == exp_cmp);
+            return out;
+        } else if (lib_ == "HELib") {
+            helib::Ptxt<helib::BGV> pt_x(*impl_->helib_ctx);
+            pt_x[0] = pos_mod(x, P);
+            helib::Ctxt ct_x(*impl_->helib_pk);
+            impl_->helib_pk->Encrypt(ct_x, pt_x);
+            out.supported = true;
+
+            size_t deg = coeffs.size() - 1;
+            helib::Ptxt<helib::BGV> pt_back(*impl_->helib_ctx);
+            pt_back[0] = pos_mod(coeffs.back(), P);
+            helib::Ctxt ct_res(*impl_->helib_pk);
+            impl_->helib_pk->Encrypt(ct_res, pt_back);
+            if (deg > 0) {
+                helib::Ctxt ct_pow = ct_x;
+                for (int i = static_cast<int>(deg) - 1; i >= 0; --i) {
+                    if (coeffs[i] != 0) {
+                        helib::Ctxt term = ct_pow;
+                        term.multByConstant(NTL::ZZX(pos_mod(coeffs[i], P)));
+                        ct_res += term;
+                    }
+                    if (i > 0) ct_pow.multiplyBy(ct_x);
+                }
+            }
+            long cap = ct_res.capacity();
+            helib::Ptxt<helib::BGV> pt_res(*impl_->helib_ctx);
+            impl_->helib_sk->Decrypt(pt_res, ct_res);
+            int64_t got = sym_mod(static_cast<long>(pt_res[0]), P);
+            out.valid = (cap > 0 && got == expected);
+            return out;
+        }
+    } catch (const std::exception&) {
+        out.valid = false;
+    }
+    return out;
 }
 
-OpEvalOutcome BaselineFheEngine::eval_real_differential(double a, double b, FheOpKind op) {
-    std::vector<ApiStep> s1{{op, 0, b}};
-    auto r1 = eval_real_sequence(a, s1);
-    if (op == FheOpKind::ADD_CT_PT || op == FheOpKind::MULT_CT_CT || op == FheOpKind::MULT_CT_PT) {
-        std::vector<ApiStep> s2{{op, 0, a}};
-        auto r2 = eval_real_sequence(b, s2);
-        if (r1.valid && r2.valid) {
-            try {
-                if (std::abs(std::stod(r1.fhe_result) - std::stod(r2.fhe_result)) > 0.5) {
-                    r1.discrepancy = true;
+OpEvalOutcome BaselineFheEngine::eval_real_poly_standard(double x, const std::vector<double>& coeffs) {
+    OpEvalOutcome out;
+    if (coeffs.empty() || !std::isfinite(x)) return out;
+    double expected = coeffs[0];
+    for (size_t i = 1; i < coeffs.size(); ++i) expected = expected * x + coeffs[i];
+    const double tol = 0.5;
+
+    try {
+        if (lib_ == "OpenFHE") {
+            auto pt_x = impl_->ofhe_cc->MakeCKKSPackedPlaintext(std::vector<double>{x});
+            auto ct_x = impl_->ofhe_cc->Encrypt(impl_->ofhe_kp.publicKey, pt_x);
+            out.supported = true;
+            size_t deg = coeffs.size() - 1;
+            auto pt_back = impl_->ofhe_cc->MakeCKKSPackedPlaintext(std::vector<double>{coeffs.back()});
+            auto ct_res = impl_->ofhe_cc->Encrypt(impl_->ofhe_kp.publicKey, pt_back);
+            auto ct_pow = ct_x;
+            for (int i = static_cast<int>(deg) - 1; i >= 0; --i) {
+                auto term = impl_->ofhe_cc->EvalMult(ct_pow, coeffs[i]);
+                term = impl_->ofhe_cc->Rescale(term);
+                ct_res->SetLevel(term->GetLevel());
+                ct_res = impl_->ofhe_cc->EvalAdd(ct_res, term);
+                if (i > 0) {
+                    ct_pow = impl_->ofhe_cc->EvalMult(ct_pow, ct_x);
+                    ct_pow = impl_->ofhe_cc->Rescale(ct_pow);
                 }
-            } catch (...) {}
+            }
+            lbcrypto::Plaintext pt_res;
+            impl_->ofhe_cc->Decrypt(impl_->ofhe_kp.secretKey, ct_res, &pt_res);
+            pt_res->SetLength(1);
+            double got = pt_res->GetRealPackedValue()[0];
+            out.valid = (std::isfinite(got) && std::isfinite(expected) && std::abs(got - expected) <= tol);
+            return out;
+        } else if (lib_ == "SEAL") {
+            seal::Plaintext pt_x;
+            impl_->seal_ckks->encode(x, impl_->seal_scale, pt_x);
+            seal::Ciphertext ct_x;
+            impl_->seal_enc->encrypt(pt_x, ct_x);
+            out.supported = true;
+
+            size_t deg = coeffs.size() - 1;
+            std::map<size_t, seal::Ciphertext> terms;
+            seal::Ciphertext ct_pow = ct_x;
+            for (size_t k = 1; k <= deg; ++k) {
+                size_t idx = deg - k;
+                if (coeffs[idx] != 0.0) {
+                    seal::Plaintext pt_c;
+                    impl_->seal_ckks->encode(coeffs[idx], ct_pow.scale(), pt_c);
+                    impl_->seal_eval->mod_switch_to_inplace(pt_c, ct_pow.parms_id());
+                    seal::Ciphertext term;
+                    impl_->seal_eval->multiply_plain(ct_pow, pt_c, term);
+                    impl_->seal_eval->relinearize_inplace(term, impl_->seal_relin);
+                    impl_->seal_eval->rescale_to_next_inplace(term);
+                    terms[k] = term;
+                }
+                if (k < deg) {
+                    seal::Ciphertext tx = ct_x;
+                    impl_->seal_eval->mod_switch_to_inplace(tx, ct_pow.parms_id());
+                    impl_->seal_eval->multiply_inplace(ct_pow, tx);
+                    impl_->seal_eval->relinearize_inplace(ct_pow, impl_->seal_relin);
+                    impl_->seal_eval->rescale_to_next_inplace(ct_pow);
+                }
+            }
+            seal::Plaintext pt_c0;
+            impl_->seal_ckks->encode(coeffs.back(), impl_->seal_scale, pt_c0);
+            seal::Ciphertext ct_c0;
+            impl_->seal_enc->encrypt(pt_c0, ct_c0);
+            terms[0] = ct_c0;
+
+            auto lowest = terms.rbegin()->second.parms_id();
+            for (auto& kv : terms) {
+                impl_->seal_eval->mod_switch_to_inplace(kv.second, lowest);
+                kv.second.scale() = impl_->seal_scale;
+            }
+            auto it = terms.begin();
+            seal::Ciphertext ct_res = it->second;
+            for (++it; it != terms.end(); ++it) impl_->seal_eval->add_inplace(ct_res, it->second);
+
+            seal::Plaintext pt_res;
+            impl_->seal_dec->decrypt(ct_res, pt_res);
+            std::vector<double> vals;
+            impl_->seal_ckks->decode(pt_res, vals);
+            double got = vals.empty() ? NAN : vals[0];
+            out.valid = (std::isfinite(got) && std::isfinite(expected) && std::abs(got - expected) <= tol);
+            return out;
+        } else if (lib_ == "HELib") {
+            long nslots = impl_->helib_ctx->getNSlots();
+            std::vector<double> vx(nslots, 0.0);
+            vx[0] = x;
+            helib::PtxtArray pt_x(*impl_->helib_ctx, vx);
+            helib::Ctxt ct_x(*impl_->helib_pk);
+            pt_x.encrypt(ct_x);
+            out.supported = true;
+
+            size_t deg = coeffs.size() - 1;
+            std::vector<double> vb(nslots, 0.0);
+            vb[0] = coeffs.back();
+            helib::PtxtArray pt_back(*impl_->helib_ctx, vb);
+            helib::Ctxt ct_res(*impl_->helib_pk);
+            pt_back.encrypt(ct_res);
+            if (deg > 0) {
+                helib::Ctxt ct_pow = ct_x;
+                for (int i = static_cast<int>(deg) - 1; i >= 0; --i) {
+                    if (coeffs[i] != 0.0) {
+                        helib::Ctxt term = ct_pow;
+                        term *= coeffs[i];
+                        ct_res += term;
+                    }
+                    if (i > 0) ct_pow *= ct_x;
+                }
+            }
+            long cap = ct_res.capacity();
+            helib::PtxtArray pt_res(*impl_->helib_ctx);
+            pt_res.decrypt(ct_res, *impl_->helib_sk);
+            std::vector<double> vres;
+            pt_res.store(vres);
+            double got = vres.empty() ? NAN : vres[0];
+            out.valid = (cap > 0 && std::isfinite(got) && std::isfinite(expected) && std::abs(got - expected) <= tol);
+            return out;
         }
+    } catch (const std::exception&) {
+        out.valid = false;
     }
-    return r1;
+    return out;
 }

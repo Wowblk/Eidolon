@@ -1,40 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Peach Pit XML Grammar Specification for FHE Library Testing (Eidolon Paper Section 6).
-  Maps Eidolon's arithmetic expression structure into syntactically valid FHE API sequences
-  without FHE-specific noise-budget feedback.
+  Peach Pit XML Grammar Specification for FHE Arithmetic Expressions (Eidolon Paper Section 6).
+  Generates syntactically valid Standard-form polynomials matching Eidolon's binary seed layout
+  without FHE-specific noise-budget feedback or Equivalence Expression Transformation.
 -->
 <Peach xmlns="http://peachfuzzer.com/2012/Peach"
        version="1.0"
        author="Eidolon Authors"
        description="Grammar-based FHE input models for Peach baseline evaluation">
 
-  <DataModel name="FheIntegerProgram">
-    <Number name="input_x" size="64" signed="true" min="-1024" max="1024"/>
-    <Number name="step_count" size="32" signed="false" min="1" max="8"/>
-    <Block name="ApiSteps" minOccurs="1" maxOccurs="8">
-      <Number name="opcode" size="8" signed="false" min="0" max="6"/>
-      <Number name="operand" size="32" signed="true" min="1" max="512"/>
+  <DataModel name="FheIntegerExpression">
+    <Number name="input_x" size="64" signed="false" min="0" max="256"/>
+    <Number name="coeff_count" size="32" signed="false" min="2" max="6"/>
+    <Block name="Coefficients" minOccurs="2" maxOccurs="6">
+      <Number name="coeff" size="32" signed="true" min="1" max="256"/>
     </Block>
   </DataModel>
 
-  <DataModel name="FheRealProgram">
-    <Number name="input_x" size="64" type="double" min="-50.0" max="50.0"/>
-    <Number name="step_count" size="32" signed="false" min="1" max="6"/>
-    <Block name="ApiSteps" minOccurs="1" maxOccurs="6">
-      <Number name="opcode" size="8" signed="false" min="0" max="6"/>
-      <Number name="operand" size="64" type="double" min="-50.0" max="50.0"/>
+  <DataModel name="FheRealExpression">
+    <Number name="input_x" size="64" type="double" min="-10.0" max="10.0"/>
+    <Number name="coeff_count" size="32" signed="false" min="2" max="5"/>
+    <Block name="Coefficients" minOccurs="2" maxOccurs="5">
+      <Number name="coeff" size="64" type="double" min="-10.0" max="10.0"/>
     </Block>
   </DataModel>
 
-  <DataModel name="FheBooleanProgram">
-    <Number name="gate_count" size="8" signed="false" min="1" max="6"/>
-    <Block name="Bits" minOccurs="2" maxOccurs="7">
-      <Number name="bit" size="8" signed="false" min="0" max="1"/>
-    </Block>
-    <Block name="Gates" minOccurs="1" maxOccurs="6">
-      <Number name="gate" size="8" signed="false" min="0" max="6"/>
-    </Block>
+  <DataModel name="FheBooleanGate">
+    <Number name="bit_a" size="8" signed="false" min="0" max="1"/>
+    <Number name="bit_b" size="8" signed="false" min="0" max="1"/>
+    <Number name="gate_id" size="8" signed="false" min="0" max="6"/>
   </DataModel>
 
 </Peach>

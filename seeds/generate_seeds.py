@@ -47,7 +47,6 @@ BOOLEAN_SEEDS = [
     ("seed_bool_depth_1", 1),
     ("seed_bool_depth_2", 2),
     ("seed_bool_depth_3", 3),
-    ("seed_bool_depth_4", 4),
 ]
 
 
