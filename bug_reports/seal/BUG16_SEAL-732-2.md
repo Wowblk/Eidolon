@@ -36,3 +36,11 @@ Detected by Eidolon + UBSan in SEAL CKKS encoding alongside Bug #15 (Paper Secti
 
 - **Upstream Issue**: https://github.com/microsoft/SEAL/issues/732
 - **Resolution**: Fixed upstream (closed at `microsoft/SEAL#732`).
+
+## Minimal Reproducer (PoC)
+
+A compilable minimal reproducer for this bug (pinned to the Table 1 library version) lives at [`poc_bug16_ckks_inf_uint64.cpp`](poc/poc_bug16_ckks_inf_uint64.cpp). Build and run it (with the Eidolon sanitizer stack) via [`poc/build.sh`](poc/build.sh):
+
+```bash
+bash bug_reports/seal/poc/build.sh --run
+```

@@ -36,3 +36,25 @@ In total, Eidolon uncovered **20 previously unknown bugs** across four widely us
 ## Machine-Readable Index
 
 See [`bugs.json`](bugs.json) for the structured metadata used by the RQ1 analysis and verification scripts in [`../experiments/`](../experiments/).
+
+## Minimal Reproducers (PoC)
+
+Every bug has a compilable minimal reproducer under `<library>/poc/`, pinned to the exact Table 1 library version and built with the same sanitizer stack as Eidolon (`-fsanitize=address,undefined,signed-integer-overflow`). Build and run all PoCs for a library via its `poc/build.sh`:
+
+```bash
+bash bug_reports/openfhe/poc/build.sh --run   # BUG#01-10, OpenFHE v1.2.1
+bash bug_reports/helib/poc/build.sh  --run    # BUG#11-13, HElib v2.3.0
+bash bug_reports/seal/poc/build.sh   --run    # BUG#14-16, SEAL v4.1.2
+bash bug_reports/tfhe/poc/build.sh   --run    # BUG#17-20, TFHE v1.0.1
+```
+
+The scripts use the library builds installed by `../scripts/build_deps.sh` into `../third_party/install` and place compiled binaries under `<library>/poc/build/`.
+
+Each reproducer triggers its bug against the vulnerable version:
+
+- **OpenFHE (10):** BUG#01 silently corrupts a CKKS scalar multiply (decrypt of `EvalMult(ct, 1.0)` on `(1,2,3,4)` yields `(-1, ~0, 1, 2)`); BUG#02 trips UBSan signed-integer-overflow at `nbtheory2.cpp:269`; BUG#03–#10 each SIGSEGV on a null-pointer dereference in BinFHE (issue #937).
+- **HElib (3):** BUG#11/#12 leak ~63 KB in 5 allocations during bootstrappable BGV context setup (LSan, issues #517/#518); BUG#13 SEGVs in static-init logging (issue #521).
+- **SEAL (3):** BUG#14 is a compilation-conformance probe for the IterTuple braced-init defect (issue #719; reproducible with clang 10 + libstdc++, documented in the file); BUG#15/#16 trip UBSan at `ckks.h:512` / `ckks.h:534` on `inf` conversion (issue #732).
+- **TFHE (4):** BUG#17–#19 trip UBSan signed-integer-overflow at `lwe-functions.cpp:60`, `lwe-keyswitch-functions.cpp:206`, `tgsw-functions.cpp:122`; BUG#20 trips ASan heap-buffer-overflow in `lweCopy` (issue #271).
+
+Note on scope: BUG#14 (SEAL) is a toolchain-specific compilation defect and BUG#12 (HElib) is an allocator-dependent heap-buffer-overflow; both are preserved verbatim from their upstream MWEs but only partially reproduce on this machine (documented in each file).

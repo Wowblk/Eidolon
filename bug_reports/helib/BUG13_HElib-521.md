@@ -32,3 +32,11 @@ Detected during CKKS context parameter initialization in HElib v2.3.0 (`homenc/H
 
 - **Upstream Issue**: https://github.com/homenc/HElib/issues/521
 - **Resolution**: Reported upstream at `homenc/HElib#521`.
+
+## Minimal Reproducer (PoC)
+
+A compilable minimal reproducer for this bug (pinned to the Table 1 library version) lives at [`poc_bug13_ckks_static_init_segv.cpp`](poc/poc_bug13_ckks_static_init_segv.cpp). Build and run it (with the Eidolon sanitizer stack) via [`poc/build.sh`](poc/build.sh):
+
+```bash
+bash bug_reports/helib/poc/build.sh --run
+```

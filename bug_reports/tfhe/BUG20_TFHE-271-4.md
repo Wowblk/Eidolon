@@ -32,3 +32,11 @@ Detected by Eidolon + ASan during TFHE gate-bootstrapping arithmetic evaluation 
 
 - **Upstream Issue**: https://github.com/tfhe/tfhe/issues/271
 - **Resolution**: Reported upstream at `tfhe/tfhe#271`.
+
+## Minimal Reproducer (PoC)
+
+A compilable minimal reproducer for this bug (pinned to the Table 1 library version) lives at [`poc_bug20_lwecopy_hbo.cpp`](poc/poc_bug20_lwecopy_hbo.cpp). Build and run it (with the Eidolon sanitizer stack) via [`poc/build.sh`](poc/build.sh):
+
+```bash
+bash bug_reports/tfhe/poc/build.sh --run
+```

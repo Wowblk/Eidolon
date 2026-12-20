@@ -32,3 +32,11 @@ Detected at compilation time when compiling Microsoft SEAL v4.1.2 with strict C+
 
 - **Upstream Issue**: https://github.com/microsoft/SEAL/issues/719
 - **Resolution**: Fixed upstream (closed at `microsoft/SEAL#719`).
+
+## Minimal Reproducer (PoC)
+
+A compilable minimal reproducer for this bug (pinned to the Table 1 library version) lives at [`poc_bug14_itertuple_brace_init.cpp`](poc/poc_bug14_itertuple_brace_init.cpp). Build and run it (with the Eidolon sanitizer stack) via [`poc/build.sh`](poc/build.sh):
+
+```bash
+bash bug_reports/seal/poc/build.sh --run
+```

@@ -36,3 +36,11 @@ Reproduced directly by running `FUZZ_LIB=TFHE FUZZ_MODE=TFHE ./build/Eidolon` wi
 
 - **Upstream Issue**: https://github.com/tfhe/tfhe/issues/271
 - **Resolution**: Reported upstream at `tfhe/tfhe#271`.
+
+## Minimal Reproducer (PoC)
+
+A compilable minimal reproducer for this bug (pinned to the Table 1 library version) lives at [`poc_bug17_lwe_external_noise_sio.cpp`](poc/poc_bug17_lwe_external_noise_sio.cpp). Build and run it (with the Eidolon sanitizer stack) via [`poc/build.sh`](poc/build.sh):
+
+```bash
+bash bug_reports/tfhe/poc/build.sh --run
+```
