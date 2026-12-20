@@ -15,7 +15,7 @@ FheExecutor::FheExecutor(const std::string& library_name, const std::string& tes
         implementation = std::make_unique<OpenfheAdapter>(test_mode);
     } else if (library_name == "SEAL") {
         implementation = std::make_unique<SealAdapter>(test_mode);
-    } else if (library_name == "HELib") {
+    } else if (library_name == "HELib" || library_name == "HElib") {
         implementation = std::make_unique<HelibAdapter>(test_mode);
     } else if (library_name == "TFHE") {
         implementation = std::make_unique<TfheAdapter>(test_mode);

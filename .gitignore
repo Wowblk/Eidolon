@@ -1,0 +1,25 @@
+# Build directories
+build/
+build-*/
+cmake-build-*/
+
+# Third-party downloaded/built FHE libraries
+third_party/
+
+# Runtime artifacts, fuzzing corpora outputs, coverage profiles, crash logs
+*.profraw
+*.profdata
+*.log
+crashes_*.log
+crash-*
+leak-*
+oom-*
+timeout-*
+slow-unit-*
+results/runs/
+results/tmp/
+corpus_work/
+.DS_Store
+__pycache__/
+*.pyc
+.venv/

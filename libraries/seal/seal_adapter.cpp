@@ -13,7 +13,7 @@ inline std::string uint64_to_hex_string(std::uint64_t value)
     return seal::util::uint_to_hex_string(&value, std::size_t(1));
 }
 
-bool starts_with(const std::string& str, const std::string& prefix) {
+static bool starts_with(const std::string& str, const std::string& prefix) {
     return str.rfind(prefix, 0) == 0;
 }
 
@@ -67,6 +67,13 @@ void SealAdapter::setup() {
             keygen.create_galois_keys(galois_keys);
         }
         is_setup_done = true;
+        if (this->mode == "BFV" || this->mode == "BGV") {
+            Plaintext fresh_pt("1");
+            Ciphertext fresh_ct;
+            encryptor->encrypt(fresh_pt, fresh_ct);
+            int init_budget = decryptor->invariant_noise_budget(fresh_ct);
+            FeedbackContext::getInstance().setInitialNoiseBudget(static_cast<double>(init_budget));
+        }
         std::cout << "  -> [SealAdapter] Setup complete for mode: " << this->mode << std::endl;
     } catch (const std::exception& e) {
         throw std::runtime_error("SEAL setup failed for mode " + this->mode + ": " + std::string(e.what()));

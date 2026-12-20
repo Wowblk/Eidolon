@@ -44,6 +44,12 @@ void HelibAdapter::setup() {
             helib::addSome1DMatrices(*secret_key);
             public_key = secret_key.get();
 
+            helib::Ptxt<helib::BGV> fresh_pt(*context);
+            fresh_pt[0] = 1;
+            helib::Ctxt fresh_ct(*public_key);
+            public_key->Encrypt(fresh_ct, fresh_pt);
+            FeedbackContext::getInstance().setInitialNoiseBudget(static_cast<double>(fresh_ct.capacity()));
+
             std::cout << "  -> [HELibAdapter] BGV context setup complete." << std::endl;
 
         } else if (this->mode == "CKKS") {
@@ -65,6 +71,14 @@ void HelibAdapter::setup() {
             secret_key->GenSecKey();
             helib::addSome1DMatrices(*secret_key);
             public_key = secret_key.get();
+
+            long nslots = context->getNSlots();
+            std::vector<double> v_init(nslots, 0.0);
+            v_init[0] = 1.0;
+            helib::PtxtArray fresh_pt(*context, v_init);
+            helib::Ctxt fresh_ct(*public_key);
+            fresh_pt.encrypt(fresh_ct);
+            FeedbackContext::getInstance().setInitialNoiseBudget(static_cast<double>(fresh_ct.capacity()));
 
             std::cout << "  -> [HELibAdapter] CKKS context setup complete." << std::endl;
 
