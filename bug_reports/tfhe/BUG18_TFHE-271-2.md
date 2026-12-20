@@ -7,7 +7,6 @@
 | **Target Library** | TFHE `v1.0.1` (TFHE) |
 | **Status** | **Reported** |
 | **Category** | Undefined Behavior / Signed Integer Overflow |
-| **Time to Find (Paper)** | 1,024.55s |
 | **Detected By** | Eidolon + UBSan |
 | **Detected By Baselines (Table 2)** | CLFuzz, Cryptofuzz, Peach |
 | **Affected Location** | `src/libtfhe/lwe-keyswitch-functions.cpp:206:50 (lweCreateKeySwitchKey)` |

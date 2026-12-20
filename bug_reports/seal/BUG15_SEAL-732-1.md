@@ -7,7 +7,6 @@
 | **Target Library** | SEAL `v4.1.2` (CKKS) |
 | **Status** | **Fixed** |
 | **Category** | Undefined Behavior / Float-to-Int Overflow |
-| **Time to Find (Paper)** | 15,102.15s |
 | **Detected By** | Eidolon + UBSan |
 | **Detected By Baselines (Table 2)** | None (detected exclusively by Eidolon) |
 | **Affected Location** | `native/src/seal/ckks.h:512:56 (CKKSEncoder::encode_internal)` |

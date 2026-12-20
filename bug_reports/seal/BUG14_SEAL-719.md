@@ -7,7 +7,6 @@
 | **Target Library** | SEAL `v4.1.2` (Core / Util) |
 | **Status** | **Fixed** |
 | **Category** | C++ Conformance / Compilation Defect |
-| **Time to Find (Paper)** | Compilation |
 | **Detected By** | Eidolon Build / Compiler Check |
 | **Detected By Baselines (Table 2)** | CLFuzz, Cryptofuzz, Peach |
 | **Affected Location** | `native/src/seal/util/iterator.h (IterTuple)` |

@@ -7,7 +7,6 @@
 | **Target Library** | HElib `v2.3.0` (CKKS) |
 | **Status** | **Reported** |
 | **Category** | Null Pointer Reference / DoS (SIGSEGV) |
-| **Time to Find (Paper)** | 48,600.45s |
 | **Detected By** | Eidolon |
 | **Detected By Baselines (Table 2)** | None (detected exclusively by Eidolon) |
 | **Affected Location** | `HElib logging / static ContextBuilder<CKKS> initialization` |

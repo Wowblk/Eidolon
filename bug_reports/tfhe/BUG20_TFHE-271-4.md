@@ -7,7 +7,6 @@
 | **Target Library** | TFHE `v1.0.1` (TFHE) |
 | **Status** | **Reported** |
 | **Category** | Memory Safety / Heap-Buffer-Overflow |
-| **Time to Find (Paper)** | 345.12s |
 | **Detected By** | Eidolon + ASan |
 | **Detected By Baselines (Table 2)** | CLFuzz, Cryptofuzz, Peach |
 | **Affected Location** | `src/libtfhe/lwe-functions.cpp (lweCopy)` |

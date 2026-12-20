@@ -79,52 +79,49 @@ def mann_whitney_u_pvalue(sample_a: List[float], sample_b: List[float]) -> Tuple
 
 
 def render_fig8_svg(bugs_data: dict, out_path: Path) -> None:
-    """Render Figure 8 style cumulative bug discovery timeline (SVG) from bug_reports/bugs.json."""
-    times_h = []
+    """Render the cumulative bug-count bar chart (SVG) from bug_reports/bugs.json.
+
+    The published discovery-latency axis is intentionally not rendered: this
+    repository does not measure discovery latency, so the figure shows only how
+    many Table-1 bugs each library accounts for.
+    """
+    counts: dict[str, int] = {}
     for b in bugs_data["bugs"]:
-        t = b["time_to_find_s"]
-        times_h.append(0.0 if t is None else t / 3600.0)
-    times_h.sort()
+        counts[b["library"]] = counts.get(b["library"], 0) + 1
+    order = ["OpenFHE", "HElib", "SEAL", "TFHE"]
+    libs = [l for l in order if l in counts] + sorted(l for l in counts if l not in order)
+    vals = [counts[l] for l in libs]
 
     w, h = 680, 360
-    ml, mr, mt, mb = 60, 30, 35, 50
+    ml, mr, mt, mb = 60, 30, 35, 60
     pw, ph = w - ml - mr, h - mt - mb
-
-    def sx(hr: float) -> float:
-        return ml + (hr / 24.0) * pw
+    vmax = max(vals) if vals else 1
 
     def sy(cnt: float) -> float:
-        return mt + ph - (cnt / 22.0) * ph
+        return mt + ph - (cnt / (vmax + 2)) * ph
 
-    pts = [(0.0, 0)]
-    c = 0
-    for hr in times_h:
-        c += 1
-        pts.append((hr, c))
-    pts.append((24.0, c))
-
-    poly_points = " ".join(f"{sx(x):.1f},{sy(y):.1f}" for x, y in pts)
+    n = len(libs)
+    band = pw / n if n else pw
+    bar_w = band * 0.6
 
     lines = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">',
         '<rect width="100%" height="100%" fill="#ffffff"/>',
-        f'<text x="{w/2}" y="22" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="bold" fill="#1f2937">Eidolon Cumulative Bug Discovery Timeline (24h, Table 1)</text>',
+        f'<text x="{w/2}" y="22" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="bold" fill="#1f2937">Eidolon Bugs by Library (Table 1, 20 total)</text>',
         f'<line x1="{ml}" y1="{mt+ph}" x2="{ml+pw}" y2="{mt+ph}" stroke="#374151" stroke-width="1.5"/>',
         f'<line x1="{ml}" y1="{mt}" x2="{ml}" y2="{mt+ph}" stroke="#374151" stroke-width="1.5"/>',
     ]
-    for hr in range(0, 25, 3):
-        x = sx(hr)
-        lines.append(f'<line x1="{x:.1f}" y1="{mt}" x2="{x:.1f}" y2="{mt+ph}" stroke="#e5e7eb" stroke-dasharray="3,3"/>')
-        lines.append(f'<text x="{x:.1f}" y="{mt+ph+18}" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#4b5563">{hr}h</text>')
-    for yv in range(0, 21, 5):
+    for yv in range(0, vmax + 1, 5):
         y = sy(yv)
         lines.append(f'<line x1="{ml}" y1="{y:.1f}" x2="{ml+pw}" y2="{y:.1f}" stroke="#e5e7eb" stroke-dasharray="3,3"/>')
         lines.append(f'<text x="{ml-10}" y="{y+4:.1f}" text-anchor="end" font-family="sans-serif" font-size="11" fill="#4b5563">{yv}</text>')
-
-    lines.append(f'<polyline fill="none" stroke="#dc2626" stroke-width="2.5" points="{poly_points}"/>')
-    for hr, cnt in pts[1:-1]:
-        lines.append(f'<circle cx="{sx(hr):.1f}" cy="{sy(cnt):.1f}" r="3" fill="#dc2626"/>')
-    lines.append(f'<text x="{ml+pw/2}" y="{h-12}" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#374151">Elapsed Time (hours)</text>')
+    for i, (lib, v) in enumerate(zip(libs, vals)):
+        cx = ml + band * i + band / 2
+        x = cx - bar_w / 2
+        y = sy(v)
+        lines.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{bar_w:.1f}" height="{(mt+ph-y):.1f}" fill="#dc2626"/>')
+        lines.append(f'<text x="{cx:.1f}" y="{y-6:.1f}" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#1f2937">{v}</text>')
+        lines.append(f'<text x="{cx:.1f}" y="{mt+ph+18}" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#374151">{lib}</text>')
     lines.append(f'<text x="18" y="{mt+ph/2}" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#374151" transform="rotate(-90, 18, {mt+ph/2})">Detected Bugs</text>')
     lines.append("</svg>")
     out_path.write_text("\n".join(lines))
@@ -226,13 +223,13 @@ def write_paper_reference_report(paper: dict, bugs_data: dict, out_path: Path) -
         "",
         "## Table 1: Discovered Bugs (20 Total, 12 CVEs, 15 Confirmed, 13 Fixed)",
         "",
-        "| # | Library | ID | Status | Time to Find | Description |",
-        "| --- | --- | --- | --- | --- | --- |",
+        "| # | Library | ID | Status | Description |",
+        "| --- | --- | --- | --- | --- |",
     ]
     for b in bugs_data["bugs"]:
         md.append(
             f"| {b['bug_number']} | {b['library']} | `{b['id']}` | {b['status']} | "
-            f"{b['time_to_find_display']} | {b['description']} |"
+            f"{b['description']} |"
         )
     md += [
         "",
@@ -510,7 +507,7 @@ def main() -> None:
 
     md += [
         "## Generated Artifacts",
-        f"- Bug discovery timeline plot: `{fig8_path.relative_to(ROOT)}`",
+        f"- Bugs-by-library plot: `{fig8_path.relative_to(ROOT)}`",
     ]
     if rq3:
         md.append(f"- Live 5-tool 3x3 coverage trend plot: `{fig9_path.relative_to(ROOT)}`")
