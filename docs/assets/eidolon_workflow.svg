@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="430" viewBox="0 0 960 430" role="img" aria-label="Eidolon Workflow Architecture">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="430" rx="12" fill="#ffffff"/>
+
+  <!-- Title -->
+  <text x="480" y="30" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="16" font-weight="700" fill="#0f172a">
+    Eidolon: Noise-Aware Fuzzing &amp; Equivalence Expression Transformation Workflow
+  </text>
+
+  <!-- Phase 1 Container -->
+  <rect x="24" y="48" width="445" height="292" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="6,4"/>
+  <text x="40" y="70" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="13" font-weight="700" fill="#1e40af">
+    Phase 1: Test Case Construction
+  </text>
+
+  <!-- Phase 2 Container -->
+  <rect x="492" y="48" width="444" height="292" rx="10" fill="#fef2f2" fill-opacity="0.45" stroke="#fecaca" stroke-width="1.5" stroke-dasharray="6,4"/>
+  <text x="508" y="70" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="13" font-weight="700" fill="#991b1b">
+    Phase 2: Noise-Aware Fuzzing &amp; Oracle Validation
+  </text>
+
+  <!-- 1. Initialization -->
+  <rect x="40" y="88" width="165" height="62" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="122" y="110" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="12" font-weight="700" fill="#1e3a8a">1. FHE Context Init</text>
+  <text x="122" y="128" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="10.5" fill="#334155">Parameters P = {N, q, t}</text>
+  <text x="122" y="142" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="10.5" fill="#334155">KeyGen &amp; Initial Noise η₀</text>
+
+  <!-- 2. Seed Corpus -->
+  <rect x="40" y="182" width="165" height="66" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+  <text x="122" y="204" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="12" font-weight="700" fill="#0f172a">2. Seed Corpus S</text>
+  <text x="122" y="222" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="10.5" fill="#475569">Integer / Real / Boolean</text>
+  <text x="122" y="236" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="10.5" fill="#475569">e.g. 4x³ + 4x² + 4x + 4</text>
+
+  <!-- 3. Noise-Aware Mutator -->
+  <rect x="248" y="88" width="204" height="104" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+  <text x="350" y="109" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="12" font-weight="700" fill="#92400e">3. Noise-Aware Mutator</text>
+  <rect x="260" y="119" width="180" height="28" rx="5" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="350" y="137" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="10.5" fill="#78350f">High-Noise (η ≥ τ_low): deepen</text>
+  <rect x="260" y="153" width="180" height="28" rx="5" fill="#dcfce7" stroke="#22c55e"/>
+  <text x="350" y="171" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="10.5" fill="#14532d">Low-Noise (η &lt; τ_low): refine</text>
+
+  <!-- 4. Equivalence Expression Transformation -->
+  <rect x="248" y="216" width="204" height="104" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="350" y="237" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="12" font-weight="700" fill="#312e81">4. Equivalence Transform</text>
+  <rect x="258" y="247" width="58" height="26" rx="4" fill="#ffffff" stroke="#6366f1"/>
+  <text x="287" y="264" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="10" font-weight="600" fill="#312e81">Standard</text>
+  <rect x="321" y="247" width="58" height="26" rx="4" fill="#ffffff" stroke="#6366f1"/>
+  <text x="350" y="264" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="10" font-weight="600" fill="#312e81">Horner</text>
+  <rect x="384" y="247" width="58" height="26" rx="4" fill="#ffffff" stroke="#6366f1"/>
+  <text x="413" y="264" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="10" font-weight="600" fill="#312e81">Factored</text>
+  <text x="350" y="293" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="10" fill="#4338ca">Mathematically identical,</text>
+  <text x="350" y="307" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="10" fill="#4338ca">distinct noise &amp; API paths</text>
+
+  <!-- 5. Parallel Executors -->
+  <rect x="510" y="88" width="186" height="58" rx="8" fill="#ffffff" stroke="#475569" stroke-width="1.5"/>
+  <text x="603" y="110" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="12" font-weight="700" fill="#0f172a">5a. Native Executor</text>
+  <text x="603" y="128" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="10.5" fill="#475569">Plaintext ground truth E(x)</text>
+
+  <rect x="510" y="164" width="186" height="68" rx="8" fill="#ffffff" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="603" y="185" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="12" font-weight="700" fill="#991b1b">5b. FHE Executor</text>
+  <text x="603" y="202" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="10.5" fill="#475569">OpenFHE · SEAL · HElib · TFHE</text>
+  <text x="603" y="218" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="10" fill="#b91c1c">ASan + UBSan + LibFuzzer ft:</text>
+
+  <!-- 6. Oracle & Bug Analyzer -->
+  <rect x="730" y="88" width="188" height="104" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="824" y="110" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="12" font-weight="700" fill="#7f1d1d">6. Consistency Oracle</text>
+  <text x="824" y="128" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="10.5" fill="#7f1d1d">Dec(Eval(E, Enc(x))) ≠ E(x)</text>
+  <text x="824" y="145" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="10" fill="#991b1b">Re-execution deduplication</text>
+  <text x="824" y="162" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="10" fill="#991b1b">+ Runtime crash / UB detection</text>
+  <text x="824" y="180" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="10.5" font-weight="700" fill="#b91c1c">→ Bug Report (20 Bugs / 12 CVEs)</text>
+
+  <!-- 7. Noise Monitor & Handlers -->
+  <rect x="510" y="252" width="408" height="68" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+  <text x="714" y="274" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="12" font-weight="700" fill="#065f46">7. Noise Monitor &amp; Feedback Handlers</text>
+  <text x="714" y="292" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="10.5" fill="#047857">
+    Measure residual η (invariant_noise_budget / capacity / decryption inference)
+  </text>
+  <text x="714" y="308" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="10.5" fill="#047857">
+    τ_low = 0.1·η₀ → prioritize &amp; Low-Noise Mutator   |   τ_high = 0.8·η₀ → High-Noise Mutator
+  </text>
+
+  <!-- Arrows -->
+  <line x1="122" y1="150" x2="122" y2="180" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M 205 215 L 226 215 L 226 140 L 246 140" fill="none" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="350" y1="192" x2="350" y2="214" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- From Transform to Executors -->
+  <path d="M 452 268 L 480 268 L 480 117 L 508 117" fill="none" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M 452 268 L 480 268 L 480 198 L 508 198" fill="none" stroke="#dc2626" stroke-width="1.6" marker-end="url(#arrow-red)"/>
+
+  <!-- From Executors to Oracle -->
+  <line x1="696" y1="117" x2="728" y2="117" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M 696 198 L 714 198 L 714 155 L 728 155" fill="none" stroke="#dc2626" stroke-width="1.6" marker-end="url(#arrow-red)"/>
+
+  <!-- From FHE Executor to Noise Monitor -->
+  <line x1="603" y1="232" x2="603" y2="250" stroke="#059669" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- Feedback Loop Bottom -->
+  <path d="M 714 320 L 714 378 L 122 378 L 122 250" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <path d="M 350 378 L 350 356 L 236 356 L 236 168 L 246 168" fill="none" stroke="#2563eb" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#arrow-blue)"/>
+  <rect x="330" y="366" width="300" height="24" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="1.2"/>
+  <text x="480" y="382" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="11" font-weight="700" fill="#1d4ed8">
+    8. Closed-Loop Noise Feedback → Seed Corpus &amp; Mutator
+  </text>
+
+  <!-- Footer -->
+  <text x="480" y="416" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="10.5" fill="#64748b">
+    FSE 2026 (Proc. ACM Softw. Eng., Vol. 3, Article FSE102) · DOI: 10.1145/3808109
+  </text>
+</svg>

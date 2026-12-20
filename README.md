@@ -15,6 +15,10 @@ DOI: [10.1145/3808109](https://doi.org/10.1145/3808109)
 
 ## Overview
 
+<p align="center">
+  <img src="docs/assets/eidolon_workflow.svg" alt="Eidolon Noise-Aware Fuzzing Workflow" width="100%"/>
+</p>
+
 Eidolon is a noise-aware fuzzing framework built on LibFuzzer for systematically uncovering crashes, memory-safety defects, undefined behaviors, and silent correctness bugs in Fully Homomorphic Encryption (FHE) libraries.
 
 Eidolon addresses two core challenges in FHE testing:
@@ -186,6 +190,7 @@ Eidolon/
 ├── SECURITY.md                  # Responsible disclosure summary & safe usage policy
 ├── CITATION.cff                 # Machine-readable GitHub citation metadata
 ├── .github/workflows/ci.yml     # Automated artifact integrity CI
+├── docs/assets/                 # Architecture workflow diagram (eidolon_workflow.svg)
 ├── CMakeLists.txt               # Cross-platform build (macOS Homebrew LLVM & Linux Clang)
 ├── fuzz_main.cpp                # LibFuzzer entry point & noise-aware custom mutator
 ├── driver.{h,cpp}               # Equivalence Expression oracle, re-exec dedup, SIC/VIC metrics

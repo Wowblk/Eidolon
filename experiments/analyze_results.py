@@ -246,6 +246,17 @@ def write_paper_reference_report(paper: dict, bugs_data: dict, out_path: Path) -
         md.append(f"| {tool} | {info['count']} | {ids} |")
     md += [
         "",
+        "## Table 3: Historical Bug Reproduction Rates (Detected / Total)",
+        "",
+        "| Tool | OpenFHE | SEAL | HElib | TFHE | Total |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for tool, row in paper["table3_historical_bugs"].items():
+        md.append(
+            f"| {tool} | {row['OpenFHE']} | {row['SEAL']} | {row['HElib']} | {row['TFHE']} | **{row['Total']}** |"
+        )
+    md += [
+        "",
         "## Table 4: Valid Input Generation Across Mutation Strategies (SIC = 10,000)",
         "",
         "| Library | SIC | VIC-Random | VIC-Coverage | VIC-NoiseAware | Improvement |",
@@ -284,6 +295,39 @@ def write_paper_reference_report(paper: dict, bugs_data: dict, out_path: Path) -
                     f"| {lib} | {tool} | {info['ft']:,} | {info['improvement_pct']}% | "
                     f"{info['p_value']:.2e} | {info['a12']} |"
                 )
+    md += [
+        "",
+        "## Table 7: Impact of $\\tau_{\\text{low}}$ Threshold on Valid Input Generation (SEAL BFV, 12h)",
+        "",
+        "| $\\tau_{\\text{low}}$ Threshold | Valid Inputs Generated |",
+        "| --- | ---: |",
+    ]
+    for thresh, cnt in paper["table7_tau_low_seal_bfv_12h"].items():
+        label = f"{thresh} (Default)" if thresh == "10%" else thresh
+        md.append(f"| {label} | {cnt:,} |")
+    md += [
+        "",
+        "## Table 8: Ablation Study of Mutation Strategies (OpenFHE BFV, 24h)",
+        "",
+        "| Strategy | Valid Inputs | Coverage (`ft:`) |",
+        "| --- | ---: | ---: |",
+    ]
+    for strat, row in paper["table8_mutator_ablation_openfhe_bfv_24h"].items():
+        bold = "**" if strat == "Eidolon" else ""
+        md.append(f"| {bold}{strat}{bold} | {bold}{row['valid_inputs']:,}{bold} | {bold}{row['coverage']:,}{bold} |")
+    md += [
+        "",
+        "## Table 9: Impact of Seed Corpus on Coverage and Efficiency",
+        "",
+        "| Variant | Cov. (1h) | Cov. (24h) | Valid (1h) | Valid (24h) | First Bug | All Bugs | Convergence |",
+        "| --- | ---: | ---: | ---: | ---: | --- | --- | --- |",
+    ]
+    for var, row in paper["table9_seed_corpus_ablation"].items():
+        bold = "**" if var == "Eidolon" else ""
+        md.append(
+            f"| {bold}{var}{bold} | {row['cov_1h_pct']}% | {row['cov_24h_pct']}% | "
+            f"{row['valid_1h']:,} | {row['valid_24h']:,} | {row['first_bug']} | {row['all_bugs']} | {row['convergence']} |"
+        )
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text("\n".join(md) + "\n")
     print(f"Wrote published paper reference tables to {out_path}")
