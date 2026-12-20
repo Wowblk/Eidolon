@@ -16,7 +16,7 @@ DOI: [10.1145/3808109](https://doi.org/10.1145/3808109)
 ## Overview
 
 <p align="center">
-  <img src="docs/assets/eidolon_workflow.svg" alt="Eidolon Noise-Aware Fuzzing Workflow" width="100%"/>
+  <img src="docs/assets/eidolon_workflow.png" alt="Eidolon Noise-Aware Fuzzing Workflow (Paper Fig. 5)" width="100%"/>
 </p>
 
 Eidolon is a noise-aware fuzzing framework built on LibFuzzer for systematically uncovering crashes, memory-safety defects, undefined behaviors, and silent correctness bugs in Fully Homomorphic Encryption (FHE) libraries.
@@ -156,28 +156,28 @@ bash experiments/run_all.sh --full
 
 Full structured bug reports with root causes, affected locations, and upstream issue/PR links are archived in [`bug_reports/`](bug_reports/) (index: [`bug_reports/README.md`](bug_reports/README.md), machine-readable: [`bug_reports/bugs.json`](bug_reports/bugs.json)).
 
-| # | Library | Bug Description | ID | Status | Time to Find |
-| --- | --- | --- | --- | --- | --- |
-| **#1** | OpenFHE | Integer overflow when $(2^{\text{scaleModSize}} \cdot i)$ equals $2^{63}$ due to incorrect comparison operators. | [`CVE-2024-50669`](bug_reports/openfhe/BUG01_CVE-2024-50669.md) | Fixed | 73,800.76s |
-| **#2** | OpenFHE | Signed integer overflow when computing modular exponentiation. | [`CVE-2025-28193`](bug_reports/openfhe/BUG02_CVE-2025-28193.md) | Fixed | 10,125.60s |
-| **#3** | OpenFHE | Segmentation fault in BINFHE Decrypt function due to missing null pointer validation. | [`CVE-2025-28182`](bug_reports/openfhe/BUG03_CVE-2025-28182.md) | Fixed | 789.34s |
-| **#4** | OpenFHE | SIGSEGV in BINFHE EvalSign function due to missing null pointer validation. | [`CVE-2025-28183`](bug_reports/openfhe/BUG04_CVE-2025-28183.md) | Fixed | 1,345.90s |
-| **#5** | OpenFHE | SIGSEGV in BINFHE BTKeyGen function due to missing null pointer validation. | [`CVE-2025-28186`](bug_reports/openfhe/BUG05_CVE-2025-28186.md) | Fixed | 3,612.45s |
-| **#6** | OpenFHE | SIGSEGV in BINFHE EvalNOT function due to missing null pointer validation. | [`CVE-2025-28190`](bug_reports/openfhe/BUG06_CVE-2025-28190.md) | Fixed | 5,423.89s |
-| **#7** | OpenFHE | SIGSEGV in BINFHE EvalDecomp function due to missing null pointer validation. | [`CVE-2025-28189`](bug_reports/openfhe/BUG07_CVE-2025-28189.md) | Fixed | 8,310.22s |
-| **#8** | OpenFHE | SIGSEGV in BINFHE EvalBinGate function due to missing null pointer validation. | [`CVE-2025-28184`](bug_reports/openfhe/BUG08_CVE-2025-28184.md) | Fixed | 23,410.92s |
-| **#9** | OpenFHE | SIGSEGV in BINFHE EvalFloor function due to missing null pointer validation. | [`CVE-2025-28187`](bug_reports/openfhe/BUG09_CVE-2025-28187.md) | Fixed | 61,920.21s |
-| **#10** | OpenFHE | SIGSEGV in BINFHE EvalFunc function due to missing null pointer validation. | [`CVE-2025-28185`](bug_reports/openfhe/BUG10_CVE-2025-28185.md) | Fixed | 82,800.34s |
-| **#11** | HElib | Memory leak in BGV mode during Context initialization with bootstrappable configuration. | [`CVE-2025-28196`](bug_reports/helib/BUG11_CVE-2025-28196.md) | Confirmed | 1,876.21s |
-| **#12** | HElib | Heap-buffer-overflow in BGV mode in context initialization with bootstrappable configuration. | [`CVE-2025-28195`](bug_reports/helib/BUG12_CVE-2025-28195.md) | Confirmed | 2,450.67s |
-| **#13** | HElib | Segmentation fault in HElib logging due to null pointer reference binding in ostream. | [`BUG#521`](bug_reports/helib/BUG13_HElib-521.md) | Reported | 48,600.45s |
-| **#14** | SEAL | Invalid reference initialization in IterTuple construction due to missing appropriate constructor. | [`BUG#719`](bug_reports/seal/BUG14_SEAL-719.md) | Fixed | Compilation |
-| **#15** | SEAL | Undefined behavior in CKKS scheme due to infinity value conversion to int type. | [`BUG#732-1`](bug_reports/seal/BUG15_SEAL-732-1.md) | Fixed | 15,102.15s |
-| **#16** | SEAL | Undefined behavior in CKKS scheme due to infinity value conversion to unsigned long type. | [`BUG#732-2`](bug_reports/seal/BUG16_SEAL-732-2.md) | Fixed | 35,280.84s |
-| **#17** | TFHE | Signed integer overflow in `lweSymEncryptWithExternalNoise` when computing `Torus32`. | [`BUG#271-1`](bug_reports/tfhe/BUG17_TFHE-271-1.md) | Reported | 512.87s |
-| **#18** | TFHE | Signed integer overflow in `lweCreateKeySwitchKey`, which exceeds `int32_t` range. | [`BUG#271-2`](bug_reports/tfhe/BUG18_TFHE-271-2.md) | Reported | 1,024.55s |
-| **#19** | TFHE | Signed integer overflow in `tGswAddMuIntH`, which exceeds `int32_t` range. | [`BUG#271-3`](bug_reports/tfhe/BUG19_TFHE-271-3.md) | Reported | 182.45s |
-| **#20** | TFHE | A heap buffer overflow occurs in `lweCopy` function. | [`BUG#271-4`](bug_reports/tfhe/BUG20_TFHE-271-4.md) | Reported | 345.12s |
+| # | Library | Bug Description | ID | Status |
+| --- | --- | --- | --- | --- |
+| **#1** | OpenFHE | Integer overflow when $(2^{\text{scaleModSize}} \cdot i)$ equals $2^{63}$ due to incorrect comparison operators. | [`CVE-2024-50669`](bug_reports/openfhe/BUG01_CVE-2024-50669.md) | Fixed |
+| **#2** | OpenFHE | Signed integer overflow when computing modular exponentiation. | [`CVE-2025-28193`](bug_reports/openfhe/BUG02_CVE-2025-28193.md) | Fixed |
+| **#3** | OpenFHE | Segmentation fault in BINFHE Decrypt function due to missing null pointer validation. | [`CVE-2025-28182`](bug_reports/openfhe/BUG03_CVE-2025-28182.md) | Fixed |
+| **#4** | OpenFHE | SIGSEGV in BINFHE EvalSign function due to missing null pointer validation. | [`CVE-2025-28183`](bug_reports/openfhe/BUG04_CVE-2025-28183.md) | Fixed |
+| **#5** | OpenFHE | SIGSEGV in BINFHE BTKeyGen function due to missing null pointer validation. | [`CVE-2025-28186`](bug_reports/openfhe/BUG05_CVE-2025-28186.md) | Fixed |
+| **#6** | OpenFHE | SIGSEGV in BINFHE EvalNOT function due to missing null pointer validation. | [`CVE-2025-28190`](bug_reports/openfhe/BUG06_CVE-2025-28190.md) | Fixed |
+| **#7** | OpenFHE | SIGSEGV in BINFHE EvalDecomp function due to missing null pointer validation. | [`CVE-2025-28189`](bug_reports/openfhe/BUG07_CVE-2025-28189.md) | Fixed |
+| **#8** | OpenFHE | SIGSEGV in BINFHE EvalBinGate function due to missing null pointer validation. | [`CVE-2025-28184`](bug_reports/openfhe/BUG08_CVE-2025-28184.md) | Fixed |
+| **#9** | OpenFHE | SIGSEGV in BINFHE EvalFloor function due to missing null pointer validation. | [`CVE-2025-28187`](bug_reports/openfhe/BUG09_CVE-2025-28187.md) | Fixed |
+| **#10** | OpenFHE | SIGSEGV in BINFHE EvalFunc function due to missing null pointer validation. | [`CVE-2025-28185`](bug_reports/openfhe/BUG10_CVE-2025-28185.md) | Fixed |
+| **#11** | HElib | Memory leak in BGV mode during Context initialization with bootstrappable configuration. | [`CVE-2025-28196`](bug_reports/helib/BUG11_CVE-2025-28196.md) | Confirmed |
+| **#12** | HElib | Heap-buffer-overflow in BGV mode in context initialization with bootstrappable configuration. | [`CVE-2025-28195`](bug_reports/helib/BUG12_CVE-2025-28195.md) | Confirmed |
+| **#13** | HElib | Segmentation fault in HElib logging due to null pointer reference binding in ostream. | [`BUG#521`](bug_reports/helib/BUG13_HElib-521.md) | Reported |
+| **#14** | SEAL | Invalid reference initialization in IterTuple construction due to missing appropriate constructor. | [`BUG#719`](bug_reports/seal/BUG14_SEAL-719.md) | Fixed |
+| **#15** | SEAL | Undefined behavior in CKKS scheme due to infinity value conversion to int type. | [`BUG#732-1`](bug_reports/seal/BUG15_SEAL-732-1.md) | Fixed |
+| **#16** | SEAL | Undefined behavior in CKKS scheme due to infinity value conversion to unsigned long type. | [`BUG#732-2`](bug_reports/seal/BUG16_SEAL-732-2.md) | Fixed |
+| **#17** | TFHE | Signed integer overflow in `lweSymEncryptWithExternalNoise` when computing `Torus32`. | [`BUG#271-1`](bug_reports/tfhe/BUG17_TFHE-271-1.md) | Reported |
+| **#18** | TFHE | Signed integer overflow in `lweCreateKeySwitchKey`, which exceeds `int32_t` range. | [`BUG#271-2`](bug_reports/tfhe/BUG18_TFHE-271-2.md) | Reported |
+| **#19** | TFHE | Signed integer overflow in `tGswAddMuIntH`, which exceeds `int32_t` range. | [`BUG#271-3`](bug_reports/tfhe/BUG19_TFHE-271-3.md) | Reported |
+| **#20** | TFHE | A heap buffer overflow occurs in `lweCopy` function. | [`BUG#271-4`](bug_reports/tfhe/BUG20_TFHE-271-4.md) | Reported |
 
 ---
 
@@ -190,7 +190,7 @@ Eidolon/
 ├── SECURITY.md                  # Responsible disclosure summary & safe usage policy
 ├── CITATION.cff                 # Machine-readable GitHub citation metadata
 ├── .github/workflows/ci.yml     # Automated artifact integrity CI
-├── docs/assets/                 # Architecture workflow diagram (eidolon_workflow.svg)
+├── docs/assets/                 # Paper architecture workflow diagram (eidolon_workflow.png)
 ├── CMakeLists.txt               # Cross-platform build (macOS Homebrew LLVM & Linux Clang)
 ├── fuzz_main.cpp                # LibFuzzer entry point & noise-aware custom mutator
 ├── driver.{h,cpp}               # Equivalence Expression oracle, re-exec dedup, SIC/VIC metrics
