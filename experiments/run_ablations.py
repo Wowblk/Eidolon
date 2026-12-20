@@ -7,6 +7,7 @@ Section 7 Ablation Studies (Tables 7, 8, and 9):
 """
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import os
 import re
@@ -73,31 +74,42 @@ def run_case(lib: str, mode: str, mutator: str, tau_low: float, use_seeds: bool,
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run Eidolon Section 7 ablation studies")
     parser.add_argument("--seconds", type=int, default=8, help="Duration per ablation trial (paper full: 43200 / 86400)")
+    parser.add_argument("--workers", type=int, default=4, help="Parallel worker count")
     parser.add_argument("--out", type=Path, default=ROOT / "results" / "runs" / "ablations.json")
     args = parser.parse_args()
 
     if not BINARY.is_file():
         raise SystemExit(f"Eidolon binary not found at {BINARY}. Run scripts/build_eidolon.sh first.")
 
-    table7 = {}
-    for label, ratio in [("3%", 0.03), ("5%", 0.05), ("10%", 0.10)]:
-        print(f"[Table 7] SEAL/BFV tau_low={label} ({args.seconds}s)...")
-        table7[label] = run_case("SEAL", "BFV", "noise_aware", ratio, True, args.seconds)
+    jobs = [
+        ("table7", "3%", "SEAL", "BFV", "noise_aware", 0.03, True),
+        ("table7", "5%", "SEAL", "BFV", "noise_aware", 0.05, True),
+        ("table7", "10%", "SEAL", "BFV", "noise_aware", 0.10, True),
+        ("table8", "Default", "OpenFHE", "BFV", "default", 0.10, True),
+        ("table8", "Only High-Noise", "OpenFHE", "BFV", "only_high_noise", 0.10, True),
+        ("table8", "Only Low-Noise", "OpenFHE", "BFV", "only_low_noise", 0.10, True),
+        ("table8", "Eidolon", "OpenFHE", "BFV", "noise_aware", 0.10, True),
+        ("table9", "Eidolon-NoSeed", "OpenFHE", "BFV", "noise_aware", 0.10, False),
+        ("table9", "Eidolon", "OpenFHE", "BFV", "noise_aware", 0.10, True),
+    ]
+    buckets = {"table7": {}, "table8": {}, "table9": {}}
 
-    table8 = {}
-    for label, mut in [
-        ("Default", "default"),
-        ("Only High-Noise", "only_high_noise"),
-        ("Only Low-Noise", "only_low_noise"),
-        ("Eidolon", "noise_aware"),
-    ]:
-        print(f"[Table 8] OpenFHE/BFV strategy={label} ({args.seconds}s)...")
-        table8[label] = run_case("OpenFHE", "BFV", mut, 0.10, True, args.seconds)
+    def _run(j):
+        grp, label, lib, mode, mut, tau, seeds = j
+        res = run_case(lib, mode, mut, tau, seeds, args.seconds)
+        return grp, label, res
 
-    table9 = {}
-    for label, use_seeds in [("Eidolon-NoSeed", False), ("Eidolon", True)]:
-        print(f"[Table 9] OpenFHE/BFV variant={label} ({args.seconds}s)...")
-        table9[label] = run_case("OpenFHE", "BFV", "noise_aware", 0.10, use_seeds, args.seconds)
+    with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
+        for fut in as_completed([pool.submit(_run, j) for j in jobs]):
+            grp, label, res = fut.result()
+            buckets[grp][label] = res
+            print(
+                f"[{grp}] {label:16s} -> VIC/SIC={res['vic']}/{res['sic']} "
+                f"({res['valid_ratio_pct']:.1f}%), ft={res['final_ft']:,}",
+                flush=True,
+            )
+
+    table7, table8, table9 = buckets["table7"], buckets["table8"], buckets["table9"]
 
     payload = {
         "section": "Section 7 Ablations",
