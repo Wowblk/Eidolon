@@ -5,7 +5,7 @@
 // Trigger (Table 1 / upstream MWE reproduced verbatim): declaring a
 // ContextBuilder<CKKS> context at global/static scope so HElib's logging
 // subsystem runs before the underlying std::ostream pointer is initialized,
-// binding a null reference and crashing before main() (Eidolon: 48,600.45s).
+// binding a null reference and crashing before main().
 //
 // Expected (v2.3.0): SIGSEGV during program static initialization.
 //

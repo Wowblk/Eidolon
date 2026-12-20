@@ -7,7 +7,7 @@
 // infinite coefficient makes
 //     int max_coeff_bit_count =
 //         static_cast<int>(std::ceil(std::log2(std::max<>(max_coeff, 1.0)))) + 1;
-// convert +inf to int (Eidolon: 15,102.15s to find).
+// convert +inf to int.
 //
 // Expected (v4.1.2, -fsanitize=undefined,signed-integer-overflow):
 //   runtime error: inf is outside the range of representable values of type 'int'

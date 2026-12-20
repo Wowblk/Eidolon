@@ -7,7 +7,7 @@
 // line-512 boundary check is bypassed (max_coeff_bit_count wraps), the
 // decomposition loop reaches
 //     std::uint64_t coeffu = static_cast<std::uint64_t>(std::fabs(coeffd));
-// with coeffd == +inf (Eidolon: 35,280.84s to find).
+// with coeffd == +inf.
 //
 // Expected (v4.1.2, -fsanitize=undefined,signed-integer-overflow):
 //   runtime error: inf is outside the range of representable values of type

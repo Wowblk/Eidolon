@@ -6,7 +6,7 @@
 //     Torus32 mess = (in_key->key[i]*h) * (1 << (32-(j+1)*basebit));
 // With in_key->key[i] in {-1,1} and h up to base-1 = 2^basebit - 1, the shift
 // term (1 << (32-(j+1)*basebit)) is INT32_MIN at j == 0, and multiplying it by
-// -1 overflows int32_t (Eidolon: 1,024.55s to find).
+// -1 overflows int32_t.
 //
 // Expected (v1.0.1, -fsanitize=signed-integer-overflow,undefined):
 //   runtime error: signed integer overflow ... lwe-keyswitch-functions.cpp:206

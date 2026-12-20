@@ -6,7 +6,7 @@
 // that the destination was allocated for the same dimension:
 //     for (int i = 0; i < n; ++i) result->a[i] = sample->a[i];
 // Passing a large-n params together with a small-n destination writes past
-// the end of result->a (Eidolon: 345.12s to find, ASan heap-buffer-overflow).
+// the end of result->a.
 //
 // Expected (v1.0.1, -fsanitize=address):
 //   AddressSanitizer: heap-buffer-overflow ... WRITE ... in lweCopy

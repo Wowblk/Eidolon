@@ -3,7 +3,7 @@
 // bootstrappable configuration (homenc/HElib#517).
 //
 // Trigger (Table 1 / upstream MWE reproduced verbatim): the same
-// bootstrappable BGV context as CVE-2025-28196 (Eidolon: 2,450.67s to find).
+// bootstrappable BGV context as CVE-2025-28196.
 //
 // NOTE (honest scope): on this machine the defect that reproduces is the
 // shared bootstrappable-context memory leak (63296 bytes in 5 allocations

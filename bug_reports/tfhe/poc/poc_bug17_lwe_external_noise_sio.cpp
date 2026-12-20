@@ -6,8 +6,7 @@
 // whose secret coefficients are +/-1 makes
 //     result->b += result->a[i] * key->key[i];
 // overflow int32_t when result->b, result->a[i] and key->key[i] all hit the
-// extremes of the Torus32 range. Eidolon reached this line in 512.87s with a
-// noise-aware real/integer seed; this MWE drives the same arithmetic
+// extremes of the Torus32 range. This MWE drives the same arithmetic
 // deterministically by calling the function in a loop over random keys and
 // extreme messages, which hits the overflow with high probability.
 //

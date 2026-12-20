@@ -4,7 +4,7 @@
 //
 // Trigger (Table 1 / upstream MWE reproduced verbatim): a bootstrappable BGV
 // context with mvec/gens/ords as below, then SecKey::GenSecKey(). LSan reports
-// leaked allocations during context init + keygen (Eidolon: 1,876.21s to find).
+// leaked allocations during context init + keygen.
 //
 // Expected (v2.3.0, -fsanitize=address, leak detection on):
 //   LeakSanitizer: detected memory leaks ... 63296 byte(s) leaked in 5 allocation(s)

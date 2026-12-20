@@ -6,7 +6,7 @@
 //     result->bloc_sample[bloc][i].a[bloc].coefsT[0] += message * h[i];
 // where h[i] = 1 << (32 - (i+1)*Bgbit). For the first row (i == 0) with the
 // default Bgbit = 10, h[0] = 1 << 22, and message * h[0] exceeds int32_t as
-// soon as message > 1024 (Eidolon: 182.45s to find).
+// soon as message > 1024.
 //
 // Expected (v1.0.1, -fsanitize=signed-integer-overflow,undefined):
 //   runtime error: signed integer overflow ... tgsw-functions.cpp:122

@@ -6,7 +6,7 @@
 // generator g0 = 5^{-1} mod m can be large, and the loop
 //     for (size_t j = 1; j < i_unsigned; j++) { g = (g * g0) % m; }
 // evaluates (g * g0) in signed int32_t, overflowing when g * g0 > INT32_MAX
-// (Eidolon: 10,125.60s to find). With m = 2^20 and i = -3, g0 = 5^{-1} mod
+//. With m = 2^20 and i = -3, g0 = 5^{-1} mod
 // 2^20 = 838861 and the second iteration computes 838861 * 838861.
 //
 // Expected (v1.2.1, -fsanitize=undefined,signed-integer-overflow):
