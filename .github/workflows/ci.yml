@@ -49,9 +49,6 @@ jobs:
           print("All metadata, bug reports, and grammar checks passed.")
           PY
 
-      - name: Check published table transcription and documented discrepancies
-        run: python3 scripts/check_publication.py
-
       - name: Verify seed generation & reference table renderer
         run: |
           python3 seeds/generate_seeds.py

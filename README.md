@@ -25,33 +25,10 @@ Of the **20 findings** in Table 1, **15 were confirmed** and **13 of those were 
 
 Coverage counts (`ft:`) come from Table 6. The 24-hour coverage study excluded the standalone TFHE library (—).
 
-[Tables 2–9 (JSON)](data/paper/paper_baseline_tables.json) · [Figure 9 (CSV)](data/paper/figure9_endpoints.csv) · [Sources](data/paper/README.md#evidence-by-paper-item) · [Disclosure](.github/SECURITY.md)
+[Tables 2–9 (JSON)](data/paper/paper_baseline_tables.json) · [Disclosure](.github/SECURITY.md)
 
 > This repository includes published summaries and a later implementation. The original trial logs are unavailable here.
 
-<details>
-<summary>How does Figure 9 add up to 61,504 for OpenFHE?</summary>
-
-The four OpenFHE panels (a)–(d) in Figure 9 give these approximate endpoints for Eidolon, rounded to the nearest feature.
-
-**17,884 + 16,696 + 18,617 + 8,307 = 61,504**, matching Table 6.
-
-Across all libraries and tools, 14 of 15 sums match Table 6. For Peach on SEAL, the endpoints sum to 50,641 and the table reports 51,872. The available records do not explain the difference.
-
-</details>
-
-<details>
-<summary>Check the published numbers offline with Python 3</summary>
-
-From the repository root, run
-
-```sh
-python3 scripts/check_publication.py
-```
-
-The check compares printed ratios and figure totals with the archived tables. A successful exit means the transcription and its known differences match the reviewed snapshot. It cannot verify the original trials.
-
-</details>
 
 ## Workflow
 

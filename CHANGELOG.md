@@ -8,7 +8,7 @@ versioned releases yet; entries are grouped by date, newest first.
 
 ### Documentation
 
-- Separate the publication transcription, catalog checks and local observations, and record the limits of each in [data availability](data/paper/README.md).
+- Separate the published summaries, catalog checks and local observations, and record the limits of each in [data availability](data/paper/README.md).
 - Rename the catalog plot from `fig8_bug_timeline.svg` to `table1_by_library.svg`; older local files remain untouched, and the local trend plot is marked as repetition 1.
 
 ## 2026-12-21 — Artifact packaging

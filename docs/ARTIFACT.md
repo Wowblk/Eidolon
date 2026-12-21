@@ -8,7 +8,7 @@ This guide accompanies the FSE 2026 paper:
 
 ## 1. Scope of this repository
 
-The [public repository](https://github.com/Wowblk/Eidolon) contains later code and transcribed reference tables. The paper's anonymous link has expired. See [data availability](../data/paper/README.md) for the reviewed revision, evidence limits and offline checks.
+The [public repository](https://github.com/Wowblk/Eidolon) contains later code and transcribed reference tables. The paper's anonymous link has expired. See [data availability](../data/paper/README.md) for the reviewed revision and evidence limits.
 
 A local report describes the inputs available when it was generated. A successful short check establishes neither historical trial outcomes nor statistical significance. The time and resource estimates below depend on the host.
 

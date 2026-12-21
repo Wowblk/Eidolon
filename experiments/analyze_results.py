@@ -219,7 +219,7 @@ def write_paper_reference_report(paper: dict, bugs_data: dict, out_path: Path) -
         "",
         "> Published summaries from [FSE 2026](https://doi.org/10.1145/3808109). Table 1 uses the repository catalog. "
         "Tables 2–9 use the transcribed values. Trial records are absent. "
-        "See data/paper/README.md for table-specific limits and offline checks.",
+        "See data/paper/README.md for table-specific limits.",
         "",
         "## Table 1: Discovered Bugs (20 Total, 12 CVEs, 15 Confirmed Including 13 Fixed)",
         "",

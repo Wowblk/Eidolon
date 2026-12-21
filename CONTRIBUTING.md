@@ -61,6 +61,6 @@ See `bug_reports/tfhe/BUG20_TFHE-271-4.md` and its `poc/poc_bug20_lwecopy_hbo.cp
 
 - Keep the diff focused: one change per PR, no drive-by reformatting of unrelated files.
 - Use conventional commit messages: `feat|fix|refactor|build|ci|chore|docs|style|perf|test`, e.g. `fix(poc): correct seal bug15 include path`.
-- CI must pass. The workflow in `.github/workflows/ci.yml` compiles all Python scripts, syntax-checks the shell scripts, validates `bug_reports/bugs.json` and the paper reference JSON, and runs `scripts/check_publication.py`.
+- CI must pass. The workflow in `.github/workflows/ci.yml` compiles all Python scripts, syntax-checks the shell scripts, and validates `bug_reports/bugs.json` and the paper reference JSON.
 - If you touch experiment code or the bug catalog, run the relevant check locally first (`python3 experiments/run_rq1_bugs.py`, the affected `poc/build.sh --run`, or `bash experiments/run_all.sh --quick`) and say what you ran in the PR description.
 - Changes that alter the Table 1 bug data (`bug_reports/bugs.json`, the `BUG*.md` reports, or the published reference tables) need explicit justification in the PR description.
