@@ -27,9 +27,6 @@ Coverage counts (`ft:`) come from Table 6. The 24-hour coverage study excluded t
 
 [Tables 2–9 (JSON)](data/paper/paper_baseline_tables.json) · [Disclosure](.github/SECURITY.md)
 
-> This repository includes published summaries and a later implementation. The original trial logs are unavailable here.
-
-
 ## Workflow
 
 [![Eidolon workflow from Figure 5 of the FSE 2026 paper](docs/assets/eidolon_workflow.png)](docs/assets/eidolon_workflow.png)
