@@ -16,14 +16,14 @@ For `x = 3`, both `(x+1)²` and `x²+2x+1` should give **16**, just as they do i
 
 Of the **20 findings** in Table 1, **15 were confirmed** and **13 of those were fixed** by publication.
 
-| Library | Findings | Features (24 h) |
+| Library | Findings | Coverage (24 h) |
 | --- | ---: | ---: |
 | OpenFHE | 10 | 61,504 |
 | HElib | 3 | 70,653 |
 | SEAL | 3 | 68,868 |
 | TFHE | 4 | — |
 
-Feature counts come from Table 6. The 24-hour coverage study excluded the standalone TFHE library (—).
+Coverage counts (`ft:`) come from Table 6. The 24-hour coverage study excluded the standalone TFHE library (—).
 
 [Tables 2–9 (JSON)](data/paper/paper_baseline_tables.json) · [Figure 9 (CSV)](data/paper/figure9_endpoints.csv) · [Sources](data/paper/README.md#evidence-by-paper-item) · [Disclosure](.github/SECURITY.md)
 
