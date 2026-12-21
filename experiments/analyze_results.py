@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import List, Tuple
 
 ROOT = Path(__file__).resolve().parent.parent
-PAPER_REF = ROOT / "experiments" / "paper_baseline_tables.json"
+PAPER_REF = ROOT / "data" / "paper" / "paper_baseline_tables.json"
 BUGS_JSON = ROOT / "bug_reports" / "bugs.json"
 
 TOOL_COLORS = {
@@ -219,7 +219,7 @@ def write_paper_reference_report(paper: dict, bugs_data: dict, out_path: Path) -
         "",
         "> Published summaries from [FSE 2026](https://doi.org/10.1145/3808109). Table 1 uses the repository catalog. "
         "Tables 2–9 use the transcribed values. Trial records are absent. "
-        "See DATA_AVAILABILITY.md for table-specific limits and offline checks.",
+        "See data/paper/README.md for table-specific limits and offline checks.",
         "",
         "## Table 1: Discovered Bugs (20 Total, 12 CVEs, 15 Confirmed Including 13 Fixed)",
         "",
@@ -368,7 +368,7 @@ def main() -> None:
         "",
         "Local sections use saved result files and may come from different runs. "
         "Paper columns quote published summaries. Original trial records are unavailable here. "
-        "See DATA_AVAILABILITY.md for sources and measurement limits.",
+        "See data/paper/README.md for sources and measurement limits.",
         "",
         "N/A indicates unavailable or undefined values. Short runs are exploratory. "
         "Counts of features, lines of code and percentages have different units.",
@@ -500,7 +500,7 @@ def main() -> None:
             md.append(f"| {k} | {v['vic']}/{v['sic']} ({v['valid_ratio_pct']:.1f}%) | {paper['table7_tau_low_seal_bfv_12h'][k]} |")
         md += [
             "",
-            "### Table 8: Mutator Ablation (OpenFHE BFV)\n\nThe historical Default label and measurement scope need clarification. See DATA_AVAILABILITY.md.",
+            "### Table 8: Mutator Ablation (OpenFHE BFV)\n\nThe historical Default label and measurement scope need clarification. See data/paper/README.md.",
             "",
             "| Strategy | Local Valid Inputs (VIC/SIC) | Local `ft:` | Paper 24h Reference (Valid / `ft:`) |",
             "| --- | --- | --- | --- |",

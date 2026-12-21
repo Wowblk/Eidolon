@@ -4,7 +4,7 @@ Eidolon is an academic software-testing and fuzzing research framework published
 
 ## Coordinated Vulnerability Disclosure
 
-All 20 defects documented in [`bug_reports/`](bug_reports/) were responsibly disclosed to the respective upstream maintainers prior to publication.
+All 20 defects documented in [`bug_reports/`](../bug_reports/) were responsibly disclosed to the respective upstream maintainers prior to publication.
 
 | Target Library | Version Tested | Reported | Confirmed | Fixed Upstream | CVEs Assigned |
 | --- | --- | ---: | ---: | ---: | ---: |

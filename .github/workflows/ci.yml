@@ -41,7 +41,7 @@ jobs:
               p = Path("bug_reports") / b["report_file"]
               assert p.is_file(), f"Missing report file: {p}"
 
-          ref = json.loads(Path("experiments/paper_baseline_tables.json").read_text())
+          ref = json.loads(Path("data/paper/paper_baseline_tables.json").read_text())
           for k in ("table2_bugs_by_tool", "table4_valid_input_strategies", "table5_valid_input_ratio_24h", "table6_coverage_24h"):
               assert k in ref, f"Missing reference table: {k}"
 
@@ -50,7 +50,7 @@ jobs:
           PY
 
       - name: Check published table transcription and documented discrepancies
-        run: python3 docs/check_publication.py
+        run: python3 scripts/check_publication.py
 
       - name: Verify seed generation & reference table renderer
         run: |

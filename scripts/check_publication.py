@@ -1,4 +1,4 @@
-"""Offline editorial checks for the fixed publication snapshot. See DATA_AVAILABILITY.md."""
+"""Offline editorial checks for the fixed publication snapshot. See data/paper/README.md."""
 
 import csv
 import hashlib
@@ -7,15 +7,15 @@ import math
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+PAPER_DIR = Path(__file__).resolve().parents[1] / "data" / "paper"
 TABLE_DIGEST = "87e2f943cbe7f5170afa47fd24b055425e6dc762068bf071cb612042b337edaf"
 FIGURE_DIGEST = "a3edc27115b45b2f12491e2f8c019a080c14be9247017519fd633c4df9086b87"
 
 
 def check():
-    paper = json.loads((ROOT / "experiments/paper_baseline_tables.json").read_text(encoding="utf-8"))
+    paper = json.loads((PAPER_DIR / "paper_baseline_tables.json").read_text(encoding="utf-8"))
     meta = paper.pop("metadata")
-    figure = (ROOT / "docs/figure9_endpoints.csv").read_text(encoding="utf-8")
+    figure = (PAPER_DIR / "figure9_endpoints.csv").read_text(encoding="utf-8")
     problems = []
     if (meta.get("original_trials_included") is not False
             or meta.get("evidence_type") != "published_summary"

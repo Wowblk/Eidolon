@@ -1,31 +1,61 @@
+<div align="center">
+
 # Eidolon
 
-**[Paper (FSE 2026)](https://doi.org/10.1145/3808109) · [Guide](ARTIFACT.md) · [Data](DATA_AVAILABILITY.md) · [Cite](#citation)**
+**Do equivalent calculations still agree on encrypted data?**
 
-Eidolon is a noise-aware fuzzer for fully homomorphic encryption (FHE) libraries. It checks whether equivalent expressions produce consistent results on encrypted data and compares them with a plaintext calculation.
+[Paper (FSE 2026)](https://doi.org/10.1145/3808109) · [Guide](docs/ARTIFACT.md) · [Results](#results) · [Data](data/paper/README.md) · [Cite](#citation)
 
-[![Eidolon workflow from Figure 5 of the FSE 2026 paper](docs/assets/eidolon_workflow.png)](docs/assets/eidolon_workflow.png)
+</div>
 
-## Explore the results
+Eidolon is a noise-aware fuzzer for fully homomorphic encryption (FHE) libraries. It checks whether equivalent expressions give the same result after decryption.
 
-- **Table 1** · The paper reports 20 findings across four libraries. See the [disclosure policy](SECURITY.md).
-- **Tables 2–9** · Browse the [published values](experiments/paper_baseline_tables.json), including valid input counts, coverage and ablation results.
-- **Figure 9** · Open the [45 plotted endpoints](docs/figure9_endpoints.csv) for OpenFHE, SEAL and HElib. The CSV contains one row per panel.
+For `x = 3`, both `(x+1)²` and `x²+2x+1` should give **16**, just as they do in plaintext.
 
-The repository includes published summaries and a later implementation. Original per-trial logs are unavailable in this checkout. See [data sources and limits](DATA_AVAILABILITY.md).
+## Results
+
+Of the **20 findings** in Table 1, **15 were confirmed** and **13 of those were fixed** by publication.
+
+| Library | Findings | Features (24 h) |
+| --- | ---: | ---: |
+| OpenFHE | 10 | 61,504 |
+| HElib | 3 | 70,653 |
+| SEAL | 3 | 68,868 |
+| TFHE | 4 | — |
+
+Feature counts come from Table 6. The 24-hour coverage study excluded the standalone TFHE library (—).
+
+[Tables 2–9 (JSON)](data/paper/paper_baseline_tables.json) · [Figure 9 (CSV)](data/paper/figure9_endpoints.csv) · [Sources](data/paper/README.md#evidence-by-paper-item) · [Disclosure](.github/SECURITY.md)
+
+> This repository includes published summaries and a later implementation. The original trial logs are unavailable here.
 
 <details>
-<summary>Check the tables offline (Python 3)</summary>
+<summary>How does Figure 9 add up to 61,504 for OpenFHE?</summary>
+
+The four OpenFHE panels (a)–(d) in Figure 9 give these approximate endpoints for Eidolon, rounded to the nearest feature.
+
+**17,884 + 16,696 + 18,617 + 8,307 = 61,504**, matching Table 6.
+
+Across all libraries and tools, 14 of 15 sums match Table 6. For Peach on SEAL, the endpoints sum to 50,641 and the table reports 51,872. The available records do not explain the difference.
+
+</details>
+
+<details>
+<summary>Check the published numbers offline with Python 3</summary>
 
 From the repository root, run
 
 ```sh
-python3 docs/check_publication.py
+python3 scripts/check_publication.py
 ```
 
-The check compares printed ratios and figure totals with the archived tables. It lists known differences. A successful exit means the archived values still match the reviewed snapshot. It cannot verify the original trials.
+The check compares printed ratios and figure totals with the archived tables. A successful exit means the transcription and its known differences match the reviewed snapshot. It cannot verify the original trials.
 
 </details>
+
+## Workflow
+
+[![Eidolon workflow from Figure 5 of the FSE 2026 paper](docs/assets/eidolon_workflow.png)](docs/assets/eidolon_workflow.png)
 
 ## Reference
 
@@ -53,7 +83,7 @@ docker build -t eidolon:fse2026 .
 docker run --rm -v "$(pwd)/results:/workspace/Eidolon/results" eidolon:fse2026
 ```
 
-See [`ARTIFACT.md`](ARTIFACT.md) for resource requirements and full artifact evaluation instructions.
+See [`docs/ARTIFACT.md`](docs/ARTIFACT.md) for resource requirements and full artifact evaluation instructions.
 
 ### Option B: Native Build Prerequisites
 
@@ -145,4 +175,4 @@ Zhensheng Xian, Zhen Yan, Yuanliang Chen, Xuelian Cao, Fuchen Ma, Dalong Shi and
 
 </details>
 
-[MIT license](LICENSE) · [Citation file](CITATION.cff) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+[MIT license](LICENSE) · [Citation file](CITATION.cff) · [Contributing](.github/CONTRIBUTING.md) · [Changelog](CHANGELOG.md)

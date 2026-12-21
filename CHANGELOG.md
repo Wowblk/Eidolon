@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Separate the publication transcription, catalog checks and local observations. Record the limits of each in [data availability](DATA_AVAILABILITY.md).
+- Separate the publication transcription, catalog checks and local observations. Record the limits of each in [data availability](data/paper/README.md).
 - Add an offline arithmetic check that preserves the published values.
 - Rename the catalog plot from `fig8_bug_timeline.svg` to `table1_by_library.svg`. Older local files remain untouched. Mark the local trend plot as repetition 1.
 
