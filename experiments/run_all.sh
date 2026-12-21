@@ -2,7 +2,7 @@
 # Master Experiment Reproduction Script for Eidolon & 4 Baseline Fuzzers (FSE 2026)
 # Usage:
 #   ./experiments/run_all.sh --quick   # Fast 5-tool end-to-end verification
-#   ./experiments/run_all.sh --full    # Full paper configuration (24h x 30 reps, SIC=10000)
+#   ./experiments/run_all.sh --full    # Local preset, RQ3 24h x 30 reps, Section 7 12h
 
 set -euo pipefail
 
@@ -27,7 +27,7 @@ case "${MODE}" in
         RQ3_SEC=5
         RQ3_REPS=1
         ABL_SEC=5
-        echo "=== Running Eidolon + 4 Baselines Reproduction Suite (--quick mode) ==="
+        echo "=== Running Eidolon + 4 Baselines Local Check Suite (--quick mode) ==="
         ;;
     --full)
         RQ1_TFHE_SEC=60
@@ -36,7 +36,7 @@ case "${MODE}" in
         RQ3_SEC=86400
         RQ3_REPS=30
         ABL_SEC=43200
-        echo "=== Running Eidolon + 4 Baselines Reproduction Suite (--full 24h x 30 mode) ==="
+        echo "=== Running Eidolon + 4 Baselines Local Check Suite (--full, RQ3 24h x 30, Section 7 12h) ==="
         ;;
     *)
         echo "Usage: $0 [--quick|--full]"
@@ -51,7 +51,7 @@ python3 "${ROOT_DIR}/experiments/run_ablations.py" --seconds "${ABL_SEC}"
 python3 "${ROOT_DIR}/experiments/analyze_results.py"
 
 echo ""
-echo "=== Reproduction complete! ==="
+echo "=== Local reports generated. Historical replication remains unverified. ==="
 echo "Report : ${ROOT_DIR}/results/runs/reproduction_report.md"
-echo "Plots  : ${ROOT_DIR}/results/runs/fig8_bug_timeline.svg"
+echo "Plots  : ${ROOT_DIR}/results/runs/table1_by_library.svg"
 echo "         ${ROOT_DIR}/results/runs/fig9_coverage_trends.svg"

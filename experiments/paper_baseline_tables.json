@@ -1,6 +1,18 @@
 {
   "metadata": {
-    "source": "FSE 2026 Paper Reference Results (30 independent 24-hour trials)",
+    "source": "FSE 2026 published table summaries",
+    "evidence_type": "published_summary",
+    "original_trials_included": false,
+    "scope_by_table": {
+      "2": "p. 14, discovery summary",
+      "3": "p. 15, historical comparison, 24 h per trial",
+      "4": "p. 16, SIC = 10000",
+      "5": "p. 17, 24 h",
+      "6": "p. 18, 24 h, 30 repetitions reported",
+      "7": "p. 19, 12 h",
+      "8": "p. 19, 24 h",
+      "9": "p. 19, 1 h and 24 h checkpoints, later milestones reported"
+    },
     "paper_doi": "10.1145/3808109"
   },
   "table2_bugs_by_tool": {

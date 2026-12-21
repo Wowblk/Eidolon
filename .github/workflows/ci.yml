@@ -49,9 +49,12 @@ jobs:
           print("All metadata, bug reports, and grammar checks passed.")
           PY
 
+      - name: Check published table transcription and documented discrepancies
+        run: python3 docs/check_publication.py
+
       - name: Verify seed generation & reference table renderer
         run: |
           python3 seeds/generate_seeds.py
           python3 experiments/analyze_results.py --paper-reference
           test -f results/runs/paper_reference_tables.md
-          test -f results/runs/fig8_bug_timeline.svg
+          test -f results/runs/table1_by_library.svg

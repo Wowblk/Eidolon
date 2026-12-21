@@ -2,8 +2,8 @@
 """
 Analyze Eidolon & 4 Baseline reproduction results, compute Vargha-Delaney A12 and
 two-tailed Mann-Whitney U p-values (pure Python stdlib), generate standalone
-SVG plots (Fig. 8 & 5-tool Fig. 9), and compile a complete Markdown report
-comparing live measured results side by side with published FSE 2026 reference tables.
+SVG plots (Table 1 counts and local trends), and compile a Markdown report
+comparing saved local results side by side with published FSE 2026 reference tables.
 """
 
 import argparse
@@ -78,8 +78,8 @@ def mann_whitney_u_pvalue(sample_a: List[float], sample_b: List[float]) -> Tuple
     return u, p
 
 
-def render_fig8_svg(bugs_data: dict, out_path: Path) -> None:
-    """Render the cumulative bug-count bar chart (SVG) from bug_reports/bugs.json.
+def render_catalog_svg(bugs_data: dict, out_path: Path) -> None:
+    """Render the catalog count bar chart (SVG) from bug_reports/bugs.json.
 
     The published discovery-latency axis is intentionally not rendered: this
     repository does not measure discovery latency, so the figure shows only how
@@ -128,7 +128,7 @@ def render_fig8_svg(bugs_data: dict, out_path: Path) -> None:
 
 
 def render_fig9_svg(rq3_data: dict, out_path: Path) -> None:
-    """Render 3x3 5-tool coverage trend grid SVG from live RQ3 timeline CSVs (matching Fig. 9)."""
+    """Render 3x3 5-tool coverage trend grid SVG from saved repetition 1 CSVs."""
     entries = rq3_data.get("per_target", [])
     if not entries:
         return
@@ -152,7 +152,7 @@ def render_fig9_svg(rq3_data: dict, out_path: Path) -> None:
     lines = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">',
         '<rect width="100%" height="100%" fill="#ffffff"/>',
-        f'<text x="{w/2}" y="22" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="bold" fill="#1f2937">Live 5-Tool Code Coverage Trends (LibFuzzer ft:, {rq3_data.get("seconds_per_target")}s/target)</text>',
+        f'<text x="{w/2}" y="22" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="bold" fill="#1f2937">Local feature counts, repetition 1 (LibFuzzer ft:, {rq3_data.get("seconds_per_target")}s/target)</text>',
     ]
     # Legend row
     lx = 120
@@ -215,13 +215,13 @@ def render_fig9_svg(rq3_data: dict, out_path: Path) -> None:
 def write_paper_reference_report(paper: dict, bugs_data: dict, out_path: Path) -> None:
     """Render all published FSE 2026 reference tables (Tables 1-9) clearly labeled as archived paper data."""
     md = [
-        "# Published FSE 2026 Paper Reference Tables (Archived 30×24h Results)",
+        "# Published FSE 2026 Paper Reference Tables",
         "",
-        "> **Provenance**: These values are the published results from *Eidolon: Perform Noise-Aware Fuzzing on FHE "
-        "Libraries via Equivalence Expression Transformation* (FSE 2026, DOI: 10.1145/3808109, 30 independent 24-hour trials). "
-        "They are archived for side-by-side reference and are kept strictly separate from live local fuzzing runs.",
+        "> Published summaries from [FSE 2026](https://doi.org/10.1145/3808109). Table 1 uses the repository catalog. "
+        "Tables 2–9 use the transcribed values. Trial records are absent. "
+        "See DATA_AVAILABILITY.md for table-specific limits and offline checks.",
         "",
-        "## Table 1: Discovered Bugs (20 Total, 12 CVEs, 15 Confirmed, 13 Fixed)",
+        "## Table 1: Discovered Bugs (20 Total, 12 CVEs, 15 Confirmed Including 13 Fixed)",
         "",
         "| # | Library | ID | Status | Description |",
         "| --- | --- | --- | --- | --- |",
@@ -288,9 +288,10 @@ def write_paper_reference_report(paper: dict, bugs_data: dict, out_path: Path) -
             if tool == "Eidolon":
                 md.append(f"| {lib} | **{tool}** | **{info['ft']:,}** | - | - | - |")
             else:
+                display_a12 = "1.00" if info["a12"] == 1 else f"{info['a12']:.4f}"
                 md.append(
                     f"| {lib} | {tool} | {info['ft']:,} | {info['improvement_pct']}% | "
-                    f"{info['p_value']:.2e} | {info['a12']} |"
+                    f"{info['p_value']:.2e} | {display_a12} |"
                 )
     md += [
         "",
@@ -314,7 +315,7 @@ def write_paper_reference_report(paper: dict, bugs_data: dict, out_path: Path) -
         md.append(f"| {bold}{strat}{bold} | {bold}{row['valid_inputs']:,}{bold} | {bold}{row['coverage']:,}{bold} |")
     md += [
         "",
-        "## Table 9: Impact of Seed Corpus on Coverage and Efficiency",
+        "## Table 9: Impact of Seed Corpus on Coverage and Efficiency\n\nThe 1 h and 24 h columns are checkpoints. The later milestones have an unverified observation window.",
         "",
         "| Variant | Cov. (1h) | Cov. (24h) | Valid (1h) | Valid (24h) | First Bug | All Bugs | Convergence |",
         "| --- | ---: | ---: | ---: | ---: | --- | --- | --- |",
@@ -354,31 +355,38 @@ def main() -> None:
     abl = json.loads(abl_p.read_text()) if abl_p.is_file() else None
 
     args.runs_dir.mkdir(parents=True, exist_ok=True)
-    fig8_path = args.runs_dir / "fig8_bug_timeline.svg"
-    render_fig8_svg(bugs_data, fig8_path)
+    catalog_path = args.runs_dir / "table1_by_library.svg"
+    render_catalog_svg(bugs_data, catalog_path)
     fig9_path = args.runs_dir / "fig9_coverage_trends.svg"
-    if rq3:
+    has_plot = bool(rq3 and any(e.get("rep", 1) == 1 and (ROOT / e["timeline_csv"]).is_file()
+                                for e in rq3.get("per_target", [])))
+    if has_plot:
         render_fig9_svg(rq3, fig9_path)
 
     md = [
-        "# Eidolon Experiment Reproduction Report",
+        "# Eidolon local results and published references",
         "",
-        "This report presents **live local measurements** executed by `./build/Eidolon` and all four "
-        "baseline binaries (`BaselineCLFuzz`, `BaselineCryptofuzz`, `BaselineCDF`, `BaselinePeach`) "
-        "side by side with the **published FSE 2026 reference results** (30 independent 24-hour trials) "
-        "archived in `experiments/paper_baseline_tables.json`.",
+        "Local sections use saved result files and may come from different runs. "
+        "Paper columns quote published summaries. Original trial records are unavailable here. "
+        "See DATA_AVAILABILITY.md for sources and measurement limits.",
+        "",
+        "N/A indicates unavailable or undefined values. Short runs are exploratory. "
+        "Counts of features, lines of code and percentages have different units.",
         "",
     ]
+    if not any((rq1, rq2, rq3, abl)):
+        md += ["**No local measurements were supplied.** The catalog plot uses published counts.", ""]
 
     if rq1:
         cat = rq1["catalog_verification"]
         live = rq1["live_tfhe_ubsan_check"]
         md += [
-            "## RQ1: Bug Catalog & Live Sanitizer Verification (Tables 1-3, Fig. 8)",
+            "## RQ1: Table 1 catalog and separate short check",
             "",
-            f"- Bug report catalog verified against Paper Table 1: **{cat['matches_paper_table1']}** "
+            f"- Table 1 counts and report-file presence match: **{cat['matches_paper_table1']}** "
             f"({cat['total_bugs']} bugs, {cat['cve_count']} CVEs, {cat['confirmed_count']} confirmed, {cat['fixed_count']} fixed).",
-            f"- Live TFHE v1.0.1 UBSan detections observed during smoke check: **{live.get('live_detected_count', 0)}/3**",
+            (f"- Local smoke check: **{live['live_detected_count']}/3**"
+             if live.get("ran") and "live_detected_count" in live else "- Local smoke check: no recorded outcome."),
             "",
         ]
         for k, v in live.get("observed_live_ubsan_bugs", {}).items():
@@ -387,17 +395,19 @@ def main() -> None:
 
     if rq2:
         md += [
-            f"## RQ2: Valid Input Generation Across Mutation Strategies (Table 4 — Live: SIC_LIMIT={rq2['sic_limit']}, cap={rq2['max_seconds']}s)",
+            f"## RQ2: Valid Input Generation Across Mutation Strategies (Table 4 — Local: SIC_LIMIT={rq2['sic_limit']}, cap={rq2['max_seconds']}s)",
             "",
-            "| Library | Live VIC-Random | Live VIC-Coverage | Live VIC-NoiseAware | Paper Ref (SIC=10,000: Rand / Cov / NoiseAware) |",
+            "| Library | Local VIC-Random | Local VIC-Coverage | Local VIC-NoiseAware | Paper Ref (SIC=10,000: Rand / Cov / NoiseAware) |",
             "| --- | --- | --- | --- | --- |",
         ]
         for lib, strat in rq2["results"].items():
             def fmt(s: dict) -> str:
+                if not s or not s.get("sic") or "vic" not in s or "valid_ratio_pct" not in s:
+                    return "N/A"
                 return f"{s.get('vic',0)}/{s.get('sic',0)} ({s.get('valid_ratio_pct',0):.1f}%)"
             pref = paper["table4_valid_input_strategies"][lib]
             md.append(
-                f"| {lib} | {fmt(strat['random'])} | {fmt(strat['coverage'])} | **{fmt(strat['noise_aware'])}** | "
+                f"| {lib} | {fmt(strat.get('random'))} | {fmt(strat.get('coverage'))} | **{fmt(strat.get('noise_aware'))}** | "
                 f"{pref['VIC_Random']} / {pref['VIC_Coverage']} / {pref['VIC_NoiseAware']} |"
             )
         md.append("")
@@ -408,7 +418,7 @@ def main() -> None:
         valid_map = rq3.get("per_library_valid_inputs", {})
         if valid_map:
             md += [
-                f"## RQ2 (Table 5): Live 5-Tool Valid Input Ratio ({rq3['seconds_per_target']}s/target × {reps} rep)",
+                f"## RQ2 (Table 5): Local VIC/SIC ({rq3['seconds_per_target']}s/target × {reps} rep)",
                 "",
                 "| Library | " + " | ".join(tools) + " |",
                 "| --- | " + " | ".join(["---"] * len(tools)) + " |",
@@ -417,25 +427,30 @@ def main() -> None:
                 cells = []
                 for t in tools:
                     vinfo = valid_map.get(t, {}).get(lib, {})
-                    cells.append(f"{vinfo.get('ratio_pct', 0.0):.1f}% ({vinfo.get('vic', 0)}/{vinfo.get('sic', 0)})")
+                    if vinfo.get("sic") and "vic" in vinfo and "ratio_pct" in vinfo:
+                        cells.append(f"{vinfo['ratio_pct']:.1f}% ({vinfo['vic']}/{vinfo['sic']})")
+                    else:
+                        cells.append("N/A")
                 md.append(f"| {lib} | " + " | ".join(cells) + " |")
             md.append("")
 
         ft_map = rq3.get("per_library_total_ft", {})
         rep_ft_map = rq3.get("per_library_rep_ft", {})
         md += [
-            f"## RQ3 (Table 6 & Fig. 9): Live 5-Tool Code Coverage (`ft:`, {rq3['seconds_per_target']}s/target × {reps} rep)",
+            f"## RQ3 (Table 6 & Fig. 9): Local feature counts (`ft:`, {rq3['seconds_per_target']}s/target × {reps} rep)",
             "",
-            "| Library | Tool | Live Mean `ft:` | Live Improvement vs Tool | Live Stats ($p$ / $A_{12}$) | Paper 24h Ref `ft:` |",
+            "| Library | Tool | Local Mean `ft:` | Local Improvement vs Tool | Local Stats ($p$ / $A_{12}$) | Paper 24h Ref `ft:` |",
             "| --- | --- | --- | --- | --- | --- |",
         ]
         for lib in ("OpenFHE", "HElib", "SEAL"):
-            eid_ft = ft_map.get("Eidolon", {}).get(lib, 0)
+            eid_ft = ft_map.get("Eidolon", {}).get(lib)
             eid_samples = rep_ft_map.get("Eidolon", {}).get(lib, [])
             for t in tools:
-                t_ft = ft_map.get(t, {}).get(lib, 0)
+                t_ft = ft_map.get(t, {}).get(lib)
                 ref_ft = paper["table6_coverage_24h"][lib][t]["ft"]
-                if t == "Eidolon":
+                if t_ft is None or eid_ft is None:
+                    imp_s = stat_s = "N/A"
+                elif t == "Eidolon":
                     imp_s = "-"
                     stat_s = "-"
                 else:
@@ -447,17 +462,18 @@ def main() -> None:
                         stat_s = f"p={pv:.3g}, A12={a12:.3f}"
                     else:
                         stat_s = "need reps>=2"
-                md.append(f"| {lib} | **{t}** | {t_ft:,} | {imp_s} | {stat_s} | {ref_ft:,} |")
+                shown = f"{t_ft:,}" if t_ft is not None else "N/A"
+                md.append(f"| {lib} | **{t}** | {shown} | {imp_s} | {stat_s} | {ref_ft:,} |")
         md.append("")
 
         md += [
-            "### Per-Scheme Live `ft:` Breakdown (Rep 1)",
+            "### Per-Scheme Local `ft:` Breakdown (Rep 1)",
             "",
             "| Library | Scheme | " + " | ".join(tools) + " |",
             "| --- | --- | " + " | ".join(["---"] * len(tools)) + " |",
         ]
         by_pair = {}
-        for e in rq3["per_target"]:
+        for e in rq3.get("per_target", []):
             if e.get("rep", 1) == 1:
                 by_pair.setdefault((e["library"], e["mode"]), {})[e.get("tool", "Eidolon")] = e["final_ft"]
         for lib, mode in [
@@ -465,17 +481,18 @@ def main() -> None:
             ("SEAL", "BFV"), ("SEAL", "BGV"), ("SEAL", "CKKS"),
             ("HElib", "BGV"), ("HElib", "CKKS"),
         ]:
-            cells = [f"{by_pair.get((lib, mode), {}).get(t, 0):,}" for t in tools]
+            pair = by_pair.get((lib, mode), {})
+            cells = [f"{pair[t]:,}" if pair.get(t) is not None else "N/A" for t in tools]
             md.append(f"| {lib} | {mode} | " + " | ".join(cells) + " |")
         md.append("")
 
     if abl:
         md += [
-            f"## Section 7: Ablation Studies (Live Run: {abl['seconds_per_trial']}s/trial)",
+            f"## Section 7: Ablation Studies (Local Run: {abl['seconds_per_trial']}s/trial)",
             "",
             "### Table 7: `tau_low` Sensitivity (SEAL BFV)",
             "",
-            "| `tau_low` | Live Valid Inputs (VIC/SIC) | Paper 12h Reference |",
+            "| `tau_low` | Local Valid Inputs (VIC/SIC) | Paper 12h Reference |",
             "| --- | --- | --- |",
         ]
         for k in ("3%", "5%", "10%"):
@@ -483,9 +500,9 @@ def main() -> None:
             md.append(f"| {k} | {v['vic']}/{v['sic']} ({v['valid_ratio_pct']:.1f}%) | {paper['table7_tau_low_seal_bfv_12h'][k]} |")
         md += [
             "",
-            "### Table 8: Mutator Ablation (OpenFHE BFV)",
+            "### Table 8: Mutator Ablation (OpenFHE BFV)\n\nThe historical Default label and measurement scope need clarification. See DATA_AVAILABILITY.md.",
             "",
-            "| Strategy | Live Valid Inputs (VIC/SIC) | Live `ft:` | Paper 24h Reference (Valid / `ft:`) |",
+            "| Strategy | Local Valid Inputs (VIC/SIC) | Local `ft:` | Paper 24h Reference (Valid / `ft:`) |",
             "| --- | --- | --- | --- |",
         ]
         for k in ("Default", "Only High-Noise", "Only Low-Noise", "Eidolon"):
@@ -496,7 +513,7 @@ def main() -> None:
             "",
             "### Table 9: Seed Corpus Ablation (OpenFHE BFV)",
             "",
-            "| Variant | Live Valid Inputs (VIC/SIC) | Live `ft:` | Paper 24h Reference (Valid 24h / Cov 24h) |",
+            "| Variant | Local Valid Inputs (VIC/SIC) | Local `ft:` | Paper 24h reference (valid count / percentage, different unit from local `ft:`) |",
             "| --- | --- | --- | --- |",
         ]
         for k in ("Eidolon-NoSeed", "Eidolon"):
@@ -507,10 +524,10 @@ def main() -> None:
 
     md += [
         "## Generated Artifacts",
-        f"- Bugs-by-library plot: `{fig8_path.relative_to(ROOT)}`",
+        f"- Table 1 catalog by library: `{catalog_path.name}`",
     ]
-    if rq3:
-        md.append(f"- Live 5-tool 3x3 coverage trend plot: `{fig9_path.relative_to(ROOT)}`")
+    if has_plot:
+        md.append(f"- Local feature trends (repetition 1): `{fig9_path.name}`")
 
     args.report.write_text("\n".join(md) + "\n")
     print(f"Wrote reproduction report to {args.report}")

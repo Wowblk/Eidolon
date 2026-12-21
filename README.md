@@ -1,38 +1,36 @@
 # Eidolon
 
-[![FSE 2026](https://img.shields.io/badge/FSE-2026-blue.svg)](https://doi.org/10.1145/3808109)
-[![DOI](https://img.shields.io/badge/DOI-10.1145%2F3808109-informational.svg)](https://doi.org/10.1145/3808109)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![CI](https://github.com/Wowblk/Eidolon/actions/workflows/ci.yml/badge.svg)](https://github.com/Wowblk/Eidolon/actions/workflows/ci.yml)
+**[Paper (FSE 2026)](https://doi.org/10.1145/3808109) · [Guide](ARTIFACT.md) · [Data](DATA_AVAILABILITY.md) · [Cite](#citation)**
 
-**Eidolon: Perform Noise-Aware Fuzzing on FHE Libraries via Equivalence Expression Transformation**
+Eidolon is a noise-aware fuzzer for fully homomorphic encryption (FHE) libraries. It checks whether equivalent expressions produce consistent results on encrypted data and compares them with a plaintext calculation.
 
-*Zhensheng Xian, Zhen Yan, Yuanliang Chen, Xuelian Cao, Fuchen Ma, Dalong Shi, and Yu Jiang*  
-*Proc. ACM Softw. Eng., Vol. 3, No. FSE, Article FSE102 (July 2026), 22 pages*  
-DOI: [10.1145/3808109](https://doi.org/10.1145/3808109)
+[![Eidolon workflow from Figure 5 of the FSE 2026 paper](docs/assets/eidolon_workflow.png)](docs/assets/eidolon_workflow.png)
 
----
+## Explore the results
 
-## Overview
+- **Table 1** · The paper reports 20 findings across four libraries. See the [disclosure policy](SECURITY.md).
+- **Tables 2–9** · Browse the [published values](experiments/paper_baseline_tables.json), including valid input counts, coverage and ablation results.
+- **Figure 9** · Open the [45 plotted endpoints](docs/figure9_endpoints.csv) for OpenFHE, SEAL and HElib. The CSV contains one row per panel.
 
-<p align="center">
-  <img src="docs/assets/eidolon_workflow.png" alt="Eidolon Noise-Aware Fuzzing Workflow (Paper Fig. 5)" width="100%"/>
-</p>
+The repository includes published summaries and a later implementation. Original per-trial logs are unavailable in this checkout. See [data sources and limits](DATA_AVAILABILITY.md).
 
-Eidolon is a noise-aware fuzzing framework built on LibFuzzer for systematically uncovering crashes, memory-safety defects, undefined behaviors, and silent correctness bugs in Fully Homomorphic Encryption (FHE) libraries.
+<details>
+<summary>Check the tables offline (Python 3)</summary>
 
-Eidolon addresses two core challenges in FHE testing:
+From the repository root, run
 
-1. **Noise-Aware Exploration**: Uses the ciphertext's residual noise budget $\eta$ relative to its fresh initial noise $\eta_0$ (with thresholds $\tau_{\text{low}} = 0.1 \cdot \eta_0$ and $\tau_{\text{high}} = 0.8 \cdot \eta_0$) to switch dynamically between a **High-Noise Mutator** (pushing into deeper, higher-degree computations) and a **Low-Noise Mutator** (performing fine-grained boundary exploration without triggering noise overflow).
-2. **Equivalence Expression Transformation Oracle**: Transforms each arithmetic expression into mathematically equivalent but structurally distinct variants (**Standard**, **Horner**, and **Factored** forms) and compares their decrypted homomorphic outputs against each other and against a native plaintext baseline, with re-execution deduplication to separate deterministic implementation flaws from stochastic noise failures.
+```sh
+python3 docs/check_publication.py
+```
 
-Across **OpenFHE v1.2.1**, **Microsoft SEAL v4.1.2**, **HElib v2.3.0**, and **TFHE v1.0.1**, Eidolon discovered **20 previously unknown bugs** (**15 confirmed**, **13 fixed**, and **12 assigned CVE identifiers**) and achieved **28.7%**, **45.5%**, **75.6%**, and **37.6%** higher final code coverage than CLFuzz, Cryptofuzz, CDF, and Peach, respectively.
+The check compares printed ratios and figure totals with the archived tables. It lists known differences. A successful exit means the archived values still match the reviewed snapshot. It cannot verify the original trials.
 
----
+</details>
 
-## Target FHE Libraries (Tested Versions)
+## Reference
 
-To reproduce the bugs and evaluation reported in the paper, build the exact library versions evaluated in Section 5:
+<details>
+<summary>Library versions in the paper</summary>
 
 | Library | Version | Schemes Tested | Repository Tag |
 | --- | --- | --- | --- |
@@ -41,9 +39,10 @@ To reproduce the bugs and evaluation reported in the paper, build the exact libr
 | **HElib** | `2.3.0` | BGV, CKKS | `homenc/HElib@v2.3.0` |
 | **TFHE** | `1.0.1` | TFHE | `tfhe/tfhe@v1.0.1` |
 
----
+</details>
 
-## Quick Start (Docker, macOS & Linux)
+<details>
+<summary>Setup and configuration</summary>
 
 ### Option A: Docker (Recommended on Linux)
 
@@ -103,11 +102,11 @@ FUZZ_LIB=OpenFHE FUZZ_MODE=TFHE ./build/Eidolon seeds/boolean/
 FUZZ_LIB=TFHE FUZZ_MODE=TFHE ./build/Eidolon seeds/integer/
 ```
 
-Confirmed oracle inconsistencies are logged to `crashes_<library>_<mode>.log`.
+Candidate inconsistencies are logged to `crashes_<library>_<mode>.log`.
 
 ### Environment Variables
 
-| Variable | Default | Description |
+| Variable | Current default | Description |
 | --- | --- | --- |
 | `FUZZ_LIB` | *(required)* | Target FHE library: `OpenFHE`, `SEAL`, `HElib` (or `HELib`), `TFHE` |
 | `FUZZ_MODE` | *(required)* | Target scheme: `BFV`, `BGV`, `CKKS`, `TFHE` |
@@ -118,113 +117,16 @@ Confirmed oracle inconsistencies are logged to `crashes_<library>_<mode>.log`.
 | `EIDOLON_STATS_FILE` | *(unset)* | Path to write JSON metrics (`sic`, `vic`, `valid_ratio_pct`, `raw_mismatches`, `confirmed_bugs`) |
 | `EIDOLON_REEXEC_DEDUP` | `1` | Re-execute once on mismatch to filter stochastic noise failures (`1` = enabled, `0` = disabled) |
 
----
-
-## Reproducing Paper Experiments
-
-All experiment scripts live in [`experiments/`](experiments/) and run the real `./build/Eidolon` binary directly (using Python 3 standard library only—no extra Python packages required).
-
-### Fast End-to-End Verification (`--quick`, ~2–3 minutes)
-
-Runs RQ1 bug catalog + live TFHE UBSan check, RQ2 valid-input strategy comparison, RQ3 9-target coverage collection, and Section 7 ablations (Tables 7, 8, 9), then compiles a Markdown report and SVG plots under `results/runs/`:
-
-```bash
-bash experiments/run_all.sh --quick
-```
-
-### Full 24-Hour Paper Configuration (`--full`)
-
-Runs the full paper budgets (`SIC_LIMIT=10000` for RQ2, 24h per library/scheme for RQ3, 12h/24h for Section 7 ablations):
-
-```bash
-bash experiments/run_all.sh --full
-```
-
-### Individual Experiment Scripts
-
-| Paper Section | Script | What It Measures |
-| --- | --- | --- |
-| **RQ1** (Tables 1–3, Fig. 8) | `python3 experiments/run_rq1_bugs.py` | Verifies all 20 Table 1 bug reports + runs live TFHE UBSan verification |
-| **RQ2** (Tables 4–5) | `python3 experiments/run_rq2_valid_inputs.py` | Measures `SIC` / `VIC` across `random`, `coverage`, and `noise_aware` mutators |
-| **RQ3 & Table 5** (Tables 5–6, Fig. 9) | `python3 experiments/run_rq3_coverage.py` | Runs all 5 tools (`Eidolon`, `CLFuzz`, `Cryptofuzz`, `CDF`, `Peach`) across all 9 library-scheme pairs, collecting time-series `ft:` coverage & valid input ratios |
-| **Section 7** (Tables 7–9) | `python3 experiments/run_ablations.py` | Runs $\tau_{\text{low}}$ sensitivity (`3%`/`5%`/`10%`), mutator ablation, and seed-corpus ablation |
-| **Analysis & Plots** | `python3 experiments/analyze_results.py` | Computes Mann-Whitney U $p$-values, Vargha-Delaney $A_{12}$, Markdown summary, and SVG plots |
-
----
-
-## Discovered Bugs (Paper Table 1)
-
-Full structured bug reports with root causes, affected locations, and upstream issue/PR links are archived in [`bug_reports/`](bug_reports/) (index: [`bug_reports/README.md`](bug_reports/README.md), machine-readable: [`bug_reports/bugs.json`](bug_reports/bugs.json)).
-
-| # | Library | Bug Description | ID | Status |
-| --- | --- | --- | --- | --- |
-| **#1** | OpenFHE | Integer overflow when $(2^{\text{scaleModSize}} \cdot i)$ equals $2^{63}$ due to incorrect comparison operators. | [`CVE-2024-50669`](bug_reports/openfhe/BUG01_CVE-2024-50669.md) | Fixed |
-| **#2** | OpenFHE | Signed integer overflow when computing modular exponentiation. | [`CVE-2025-28193`](bug_reports/openfhe/BUG02_CVE-2025-28193.md) | Fixed |
-| **#3** | OpenFHE | Segmentation fault in BINFHE Decrypt function due to missing null pointer validation. | [`CVE-2025-28182`](bug_reports/openfhe/BUG03_CVE-2025-28182.md) | Fixed |
-| **#4** | OpenFHE | SIGSEGV in BINFHE EvalSign function due to missing null pointer validation. | [`CVE-2025-28183`](bug_reports/openfhe/BUG04_CVE-2025-28183.md) | Fixed |
-| **#5** | OpenFHE | SIGSEGV in BINFHE BTKeyGen function due to missing null pointer validation. | [`CVE-2025-28186`](bug_reports/openfhe/BUG05_CVE-2025-28186.md) | Fixed |
-| **#6** | OpenFHE | SIGSEGV in BINFHE EvalNOT function due to missing null pointer validation. | [`CVE-2025-28190`](bug_reports/openfhe/BUG06_CVE-2025-28190.md) | Fixed |
-| **#7** | OpenFHE | SIGSEGV in BINFHE EvalDecomp function due to missing null pointer validation. | [`CVE-2025-28189`](bug_reports/openfhe/BUG07_CVE-2025-28189.md) | Fixed |
-| **#8** | OpenFHE | SIGSEGV in BINFHE EvalBinGate function due to missing null pointer validation. | [`CVE-2025-28184`](bug_reports/openfhe/BUG08_CVE-2025-28184.md) | Fixed |
-| **#9** | OpenFHE | SIGSEGV in BINFHE EvalFloor function due to missing null pointer validation. | [`CVE-2025-28187`](bug_reports/openfhe/BUG09_CVE-2025-28187.md) | Fixed |
-| **#10** | OpenFHE | SIGSEGV in BINFHE EvalFunc function due to missing null pointer validation. | [`CVE-2025-28185`](bug_reports/openfhe/BUG10_CVE-2025-28185.md) | Fixed |
-| **#11** | HElib | Memory leak in BGV mode during Context initialization with bootstrappable configuration. | [`CVE-2025-28196`](bug_reports/helib/BUG11_CVE-2025-28196.md) | Confirmed |
-| **#12** | HElib | Heap-buffer-overflow in BGV mode in context initialization with bootstrappable configuration. | [`CVE-2025-28195`](bug_reports/helib/BUG12_CVE-2025-28195.md) | Confirmed |
-| **#13** | HElib | Segmentation fault in HElib logging due to null pointer reference binding in ostream. | [`BUG#521`](bug_reports/helib/BUG13_HElib-521.md) | Reported |
-| **#14** | SEAL | Invalid reference initialization in IterTuple construction due to missing appropriate constructor. | [`BUG#719`](bug_reports/seal/BUG14_SEAL-719.md) | Fixed |
-| **#15** | SEAL | Undefined behavior in CKKS scheme due to infinity value conversion to int type. | [`BUG#732-1`](bug_reports/seal/BUG15_SEAL-732-1.md) | Fixed |
-| **#16** | SEAL | Undefined behavior in CKKS scheme due to infinity value conversion to unsigned long type. | [`BUG#732-2`](bug_reports/seal/BUG16_SEAL-732-2.md) | Fixed |
-| **#17** | TFHE | Signed integer overflow in `lweSymEncryptWithExternalNoise` when computing `Torus32`. | [`BUG#271-1`](bug_reports/tfhe/BUG17_TFHE-271-1.md) | Reported |
-| **#18** | TFHE | Signed integer overflow in `lweCreateKeySwitchKey`, which exceeds `int32_t` range. | [`BUG#271-2`](bug_reports/tfhe/BUG18_TFHE-271-2.md) | Reported |
-| **#19** | TFHE | Signed integer overflow in `tGswAddMuIntH`, which exceeds `int32_t` range. | [`BUG#271-3`](bug_reports/tfhe/BUG19_TFHE-271-3.md) | Reported |
-| **#20** | TFHE | A heap buffer overflow occurs in `lweCopy` function. | [`BUG#271-4`](bug_reports/tfhe/BUG20_TFHE-271-4.md) | Reported |
-
----
-
-## Repository Structure
-
-```text
-Eidolon/
-├── Dockerfile                   # Reproducible Ubuntu 24.04 + Clang container image
-├── ARTIFACT.md                  # Artifact evaluation, resource requirements & troubleshooting
-├── SECURITY.md                  # Responsible disclosure summary & safe usage policy
-├── CITATION.cff                 # Machine-readable GitHub citation metadata
-├── .github/workflows/ci.yml     # Automated artifact integrity CI
-├── docs/assets/                 # Paper architecture workflow diagram (eidolon_workflow.png)
-├── CMakeLists.txt               # Cross-platform build (macOS Homebrew LLVM & Linux Clang)
-├── fuzz_main.cpp                # LibFuzzer entry point & noise-aware custom mutator
-├── driver.{h,cpp}               # Equivalence Expression oracle, re-exec dedup, SIC/VIC metrics
-├── feedback.h                   # Residual/initial noise budget & statistics context
-├── fhe_executor.{h,cpp}         # Unified FHE execution dispatcher
-├── native_executor.{h,cpp}      # Native plaintext baseline evaluator
-├── utils.{h,cpp}                # Polynomial utilities
-├── libraries/                   # Library-specific adapters
-│   ├── openfhe/                 # OpenFHE v1.2.1 adapter (BFV, BGV, CKKS, BinFHE)
-│   ├── seal/                    # Microsoft SEAL v4.1.2 adapter (BFV, BGV, CKKS)
-│   ├── helib/                   # HElib v2.3.0 adapter (BGV, CKKS)
-│   └── tfhe/                    # TFHE v1.0.1 adapter
-├── baselines/                   # FHE adaptation harnesses for all 4 baseline fuzzers
-│   ├── common/                  # Shared FHE API execution & SIC/VIC stats engine
-│   ├── clfuzz/                  # Semantic-aware API fuzzer harness (BaselineCLFuzz)
-│   ├── cryptofuzz/              # Datasource differential fuzzer harness (BaselineCryptofuzz)
-│   ├── cdf/                     # Stateless differential fuzzer harness (BaselineCDF)
-│   └── peach/                   # Peach Pit XML grammar (fhe_grammar.xml) & BaselinePeach
-├── seeds/                       # Initial seed corpus & generator (integer, real, boolean)
-├── bug_reports/                 # Complete Table 1 bug reports (#1 - #20) & bugs.json
-├── experiments/                 # Runnable RQ1/RQ2/RQ3 & Section 7 ablation scripts + analysis
-└── scripts/                     # Automated dependency & binary build scripts
-```
-
----
-
-## Artifact Availability & Responsible Disclosure
-
-- **Permanent Artifact**: This repository supersedes the temporary double-blind `anonymous.4open.science` link from Section 10 of the paper. See [`ARTIFACT.md`](ARTIFACT.md) for hardware/time budgets, Docker/native reproduction checklists, and troubleshooting.
-- **Responsible Disclosure**: All 20 bugs in Table 1 were responsibly reported to the respective upstream maintainers prior to publication. See [`SECURITY.md`](SECURITY.md) for disclosure status and safe-handling guidance.
-
----
+</details>
 
 ## Citation
+
+[**Eidolon: Perform Noise-Aware Fuzzing on FHE Libraries via Equivalence Expression Transformation**](https://doi.org/10.1145/3808109)
+
+Zhensheng Xian, Zhen Yan, Yuanliang Chen, Xuelian Cao, Fuchen Ma, Dalong Shi and Yu Jiang. *Proceedings of the ACM on Software Engineering*, 3 (FSE), Article FSE102, 2026.
+
+<details>
+<summary>BibTeX</summary>
 
 ```bibtex
 @article{xian2026eidolon,
@@ -241,6 +143,6 @@ Eidolon/
 }
 ```
 
-## License
+</details>
 
-This project is released under the [MIT License](LICENSE).
+[MIT license](LICENSE) · [Citation file](CITATION.cff) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
