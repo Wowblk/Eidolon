@@ -23,8 +23,6 @@ Of the **20 findings** in Table 1, **15 were confirmed** and **13 of those were 
 | SEAL | 3 | 68,868 |
 | TFHE | 4 | — |
 
-Coverage counts (`ft:`) come from Table 6. The 24-hour coverage study excluded the standalone TFHE library (—).
-
 [Tables 2–9 (JSON)](data/paper/paper_baseline_tables.json) · [Disclosure](.github/SECURITY.md)
 
 ## Workflow
