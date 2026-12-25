@@ -53,6 +53,17 @@ jobs:
         run: |
           python3 seeds/generate_seeds.py
 
+  docker-build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t eidolon:fse2026 .
+
+      - name: Verify Docker image runs
+        run: docker run --rm eidolon:fse2026 echo "Docker image OK"
+
   poc-build:
     runs-on: ubuntu-24.04
     steps:

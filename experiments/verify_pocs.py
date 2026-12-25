@@ -7,6 +7,7 @@ signature appears in the output. Fails if any PoC does not reproduce.
 """
 
 import argparse
+import platform
 import re
 import subprocess
 import sys
@@ -16,32 +17,76 @@ ROOT = Path(__file__).resolve().parent.parent
 
 EXPECTED = {
     "openfhe": {
-        "poc_bug01_ckks_evalmult_overflow": None,  # silent corruption, no sanitizer
-        "poc_bug02_automorphism_sio": r"nbtheory2\.cpp:\d+:\d+: runtime error: signed integer overflow",
-        "poc_bug03_binfhe_decrypt_null": r"lwe-pke\.cpp:\d+:\d+: runtime error: member call on null pointer",
-        "poc_bug04_binfhe_evalsign_null": r"binfhe-base-scheme\.cpp:\d+:\d+: runtime error: member call on null pointer",
-        "poc_bug05_binfhe_btkeygen_null": r"lwe-pke\.cpp:\d+:\d+: runtime error: member call on null pointer",
-        "poc_bug06_binfhe_evalnot_null": r"binfhe-base-scheme\.cpp:\d+:\d+: runtime error: member call on null pointer",
-        "poc_bug07_binfhe_evaldecomp_null": r"binfhe-base-scheme\.cpp:\d+:\d+: runtime error: member call on null pointer",
-        "poc_bug08_binfhe_evalbingate_null": r"lwe-pke\.cpp:\d+:\d+: runtime error: member call on null pointer",
-        "poc_bug09_binfhe_evalfloor_null": r"binfhe-base-scheme\.cpp:\d+:\d+: runtime error: member call on null pointer",
-        "poc_bug10_binfhe_evalfunc_null": r"shared_ptr\.h:\d+:\d+: runtime error: reference binding to null pointer",
+        "poc_bug01_ckks_evalmult_overflow": {
+            "pattern": None,
+            "reason": "silent corruption, no sanitizer report expected",
+        },
+        "poc_bug02_automorphism_sio": {
+            "pattern": r"nbtheory2\.cpp:\d+:\d+: runtime error: signed integer overflow",
+        },
+        "poc_bug03_binfhe_decrypt_null": {
+            "pattern": r"lwe-pke\.cpp:\d+:\d+: runtime error: member call on null pointer",
+        },
+        "poc_bug04_binfhe_evalsign_null": {
+            "pattern": r"binfhe-base-scheme\.cpp:\d+:\d+: runtime error: member call on null pointer",
+        },
+        "poc_bug05_binfhe_btkeygen_null": {
+            "pattern": r"lwe-pke\.cpp:\d+:\d+: runtime error: member call on null pointer",
+        },
+        "poc_bug06_binfhe_evalnot_null": {
+            "pattern": r"binfhe-base-scheme\.cpp:\d+:\d+: runtime error: member call on null pointer",
+        },
+        "poc_bug07_binfhe_evaldecomp_null": {
+            "pattern": r"binfhe-base-scheme\.cpp:\d+:\d+: runtime error: member call on null pointer",
+        },
+        "poc_bug08_binfhe_evalbingate_null": {
+            "pattern": r"lwe-pke\.cpp:\d+:\d+: runtime error: member call on null pointer",
+        },
+        "poc_bug09_binfhe_evalfloor_null": {
+            "pattern": r"binfhe-base-scheme\.cpp:\d+:\d+: runtime error: member call on null pointer",
+        },
+        "poc_bug10_binfhe_evalfunc_null": {
+            "pattern": r"shared_ptr\.h:\d+:\d+: runtime error: reference binding to null pointer",
+        },
     },
     "helib": {
-        "poc_bug11_bgv_bootstrap_leak": r"AddressSanitizer: \d+ byte\(s\) leaked in \d+ allocation\(s\)",
-        "poc_bug12_bgv_bootstrap_hbo": None,  # allocator-dependent, may not trigger on macOS
-        "poc_bug13_ckks_static_init_segv": r"log\.h:\d+:\d+: runtime error: reference binding to null pointer",
+        "poc_bug11_bgv_bootstrap_leak": {
+            "pattern": r"AddressSanitizer: \d+ byte\(s\) leaked in \d+ allocation\(s\)",
+        },
+        "poc_bug12_bgv_bootstrap_hbo": {
+            "pattern": r"AddressSanitizer: heap-buffer-overflow",
+            "platform": "linux",
+            "reason": "allocator-dependent heap-buffer-overflow; may not trigger on macOS",
+        },
+        "poc_bug13_ckks_static_init_segv": {
+            "pattern": r"log\.h:\d+:\d+: runtime error: reference binding to null pointer",
+        },
     },
     "seal": {
-        "poc_bug14_itertuple_brace_init": None,  # toolchain-specific compile defect
-        "poc_bug15_ckks_inf_int": r"ckks\.h:\d+:\d+: runtime error: inf is outside the range",
-        "poc_bug16_ckks_inf_uint64": r"ckks\.h:\d+:\d+: runtime error: inf is outside the range",
+        "poc_bug14_itertuple_brace_init": {
+            "pattern": None,
+            "reason": "toolchain-specific compile defect; compiles cleanly with clang+libc++",
+        },
+        "poc_bug15_ckks_inf_int": {
+            "pattern": r"ckks\.h:\d+:\d+: runtime error: inf is outside the range",
+        },
+        "poc_bug16_ckks_inf_uint64": {
+            "pattern": r"ckks\.h:\d+:\d+: runtime error: inf is outside the range",
+        },
     },
     "tfhe": {
-        "poc_bug17_lwe_external_noise_sio": r"lwe-functions\.cpp:\d+:\d+: runtime error: signed integer overflow",
-        "poc_bug18_lwe_kskey_sio": r"lwe-keyswitch-functions\.cpp:\d+:\d+: runtime error: signed integer overflow",
-        "poc_bug19_tgsw_addmuint_sio": r"tgsw-functions\.cpp:\d+:\d+: runtime error: signed integer overflow",
-        "poc_bug20_lwecopy_hbo": r"AddressSanitizer: heap-buffer-overflow",
+        "poc_bug17_lwe_external_noise_sio": {
+            "pattern": r"lwe-functions\.cpp:\d+:\d+: runtime error: signed integer overflow",
+        },
+        "poc_bug18_lwe_kskey_sio": {
+            "pattern": r"lwe-keyswitch-functions\.cpp:\d+:\d+: runtime error: signed integer overflow",
+        },
+        "poc_bug19_tgsw_addmuint_sio": {
+            "pattern": r"tgsw-functions\.cpp:\d+:\d+: runtime error: signed integer overflow",
+        },
+        "poc_bug20_lwecopy_hbo": {
+            "pattern": r"AddressSanitizer: heap-buffer-overflow",
+        },
     },
 }
 
@@ -88,7 +133,7 @@ def main() -> None:
             failed.append((lib, "build"))
             continue
 
-        for name, pattern in EXPECTED[lib].items():
+        for name, spec in EXPECTED[lib].items():
             print(f"--- {name} ---")
             ok, output = run_poc(lib, name)
             if not ok:
@@ -96,8 +141,17 @@ def main() -> None:
                 failed.append((lib, name))
                 continue
 
+            pattern = spec.get("pattern")
+            reason = spec.get("reason", "no sanitizer signature expected")
+            required_platform = spec.get("platform")
+
+            if required_platform and platform.system().lower() != required_platform:
+                print(f"SKIPPED ({reason}; requires {required_platform})")
+                skipped.append((lib, name))
+                continue
+
             if pattern is None:
-                print("SKIPPED (no sanitizer signature expected)")
+                print(f"SKIPPED ({reason})")
                 skipped.append((lib, name))
                 continue
 

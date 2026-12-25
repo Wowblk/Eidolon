@@ -29,19 +29,19 @@ Of the **20 findings** in Table 1, **15 were confirmed** and **13 of those were 
 
 ```bash
 # Quick end-to-end check (RQ1-RQ3 + ablations + PoC verification)
-just quick
+make quick
 
-# Or without just:
+# Or without make:
 bash experiments/run_all.sh --quick
 
 # Verify all 20 PoCs reproduce
-just verify-pocs
+make verify-pocs
 
 # Full experiment suite (24h RQ3, 12h ablations)
-just full
+make full
 ```
 
-See [`justfile`](justfile) for all available tasks.
+See [`Makefile`](Makefile) for all available tasks.
 
 ## Workflow
 
