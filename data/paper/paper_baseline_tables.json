@@ -1,0 +1,371 @@
+{
+  "metadata": {
+    "source": "FSE 2026 published table summaries",
+    "evidence_type": "published_summary",
+    "original_trials_included": false,
+    "scope_by_table": {
+      "2": "p. 14, discovery summary",
+      "3": "p. 15, historical comparison, 24 h per trial",
+      "4": "p. 16, SIC = 10000",
+      "5": "p. 17, 24 h",
+      "6": "p. 18, 24 h, 30 repetitions reported",
+      "7": "p. 19, 12 h",
+      "8": "p. 19, 24 h",
+      "9": "p. 19, 1 h and 24 h checkpoints, later milestones reported"
+    },
+    "paper_doi": "10.1145/3808109",
+    "paper_title": "Eidolon: Perform Noise-Aware Fuzzing on FHE Libraries via Equivalence Expression Transformation",
+    "paper_sections": {
+      "table1": "Section 6.1, Table 1 (p. 14)",
+      "table2": "Section 6.1, Table 2 (p. 14)",
+      "table3": "Section 6.1, Table 3 (p. 15)",
+      "table4": "Section 6.2, Table 4 (p. 16)",
+      "table5": "Section 6.2, Table 5 (p. 17)",
+      "table6": "Section 6.3, Table 6 (p. 18)",
+      "table7": "Section 7, Table 7 (p. 19)",
+      "table8": "Section 7, Table 8 (p. 19)",
+      "table9": "Section 7, Table 9 (p. 19)",
+      "figure8": "Section 6.1, Figure 8 (p. 15)",
+      "figure9": "Section 6.3, Figure 9 (p. 18)"
+    }
+  },
+  "table2_bugs_by_tool": {
+    "Eidolon": {
+      "count": 20,
+      "bug_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ]
+    },
+    "CLFuzz": {
+      "count": 7,
+      "bug_ids": [
+        3,
+        11,
+        14,
+        17,
+        18,
+        19,
+        20
+      ]
+    },
+    "Cryptofuzz": {
+      "count": 5,
+      "bug_ids": [
+        14,
+        17,
+        18,
+        19,
+        20
+      ]
+    },
+    "CDF": {
+      "count": 0,
+      "bug_ids": []
+    },
+    "Peach": {
+      "count": 6,
+      "bug_ids": [
+        11,
+        14,
+        17,
+        18,
+        19,
+        20
+      ]
+    }
+  },
+  "table3_historical_bugs": {
+    "Eidolon": {
+      "OpenFHE": "2/3",
+      "SEAL": "2/3",
+      "HElib": "1/2",
+      "TFHE": "2/2",
+      "Total": "7/10"
+    },
+    "CLFuzz": {
+      "OpenFHE": "0/3",
+      "SEAL": "1/3",
+      "HElib": "1/2",
+      "TFHE": "2/2",
+      "Total": "4/10"
+    },
+    "Cryptofuzz": {
+      "OpenFHE": "0/3",
+      "SEAL": "1/3",
+      "HElib": "1/2",
+      "TFHE": "2/2",
+      "Total": "4/10"
+    },
+    "CDF": {
+      "OpenFHE": "0/3",
+      "SEAL": "0/3",
+      "HElib": "0/2",
+      "TFHE": "0/2",
+      "Total": "0/10"
+    },
+    "Peach": {
+      "OpenFHE": "0/3",
+      "SEAL": "1/3",
+      "HElib": "1/2",
+      "TFHE": "2/2",
+      "Total": "4/10"
+    }
+  },
+  "table4_valid_input_strategies": {
+    "OpenFHE": {
+      "SIC": 10000,
+      "VIC_Random": 3274,
+      "VIC_Coverage": 8874,
+      "VIC_NoiseAware": 9435,
+      "Improvement": "2.87x / 1.06x"
+    },
+    "SEAL": {
+      "SIC": 10000,
+      "VIC_Random": 2387,
+      "VIC_Coverage": 6122,
+      "VIC_NoiseAware": 9214,
+      "Improvement": "3.86x / 1.51x"
+    },
+    "HElib": {
+      "SIC": 10000,
+      "VIC_Random": 2456,
+      "VIC_Coverage": 6658,
+      "VIC_NoiseAware": 9766,
+      "Improvement": "3.98x / 1.47x"
+    }
+  },
+  "table5_valid_input_ratio_24h": {
+    "OpenFHE": {
+      "Eidolon": {
+        "ratio_pct": 89.2,
+        "valid": 8375,
+        "total": 9389
+      },
+      "CLFuzz": {
+        "ratio_pct": 51.3,
+        "valid": 7108,
+        "total": 13856
+      },
+      "Cryptofuzz": {
+        "ratio_pct": 43.8,
+        "valid": 5683,
+        "total": 12975
+      },
+      "CDF": {
+        "ratio_pct": 22.4,
+        "valid": 3524,
+        "total": 15732
+      },
+      "Peach": {
+        "ratio_pct": 78.1,
+        "valid": 5815,
+        "total": 7446
+      }
+    },
+    "SEAL": {
+      "Eidolon": {
+        "ratio_pct": 92.1,
+        "valid": 38864,
+        "total": 42198
+      },
+      "CLFuzz": {
+        "ratio_pct": 54.8,
+        "valid": 28569,
+        "total": 52134
+      },
+      "Cryptofuzz": {
+        "ratio_pct": 46.2,
+        "valid": 23043,
+        "total": 49876
+      },
+      "CDF": {
+        "ratio_pct": 25.1,
+        "valid": 14111,
+        "total": 56218
+      },
+      "Peach": {
+        "ratio_pct": 72.3,
+        "valid": 19874,
+        "total": 27488
+      }
+    },
+    "HElib": {
+      "Eidolon": {
+        "ratio_pct": 90.5,
+        "valid": 20598,
+        "total": 22760
+      },
+      "CLFuzz": {
+        "ratio_pct": 53.1,
+        "valid": 15110,
+        "total": 28456
+      },
+      "Cryptofuzz": {
+        "ratio_pct": 45.4,
+        "valid": 12173,
+        "total": 26813
+      },
+      "CDF": {
+        "ratio_pct": 23.8,
+        "valid": 7436,
+        "total": 31245
+      },
+      "Peach": {
+        "ratio_pct": 73.7,
+        "valid": 10857,
+        "total": 14731
+      }
+    }
+  },
+  "table6_coverage_24h": {
+    "OpenFHE": {
+      "Eidolon": {
+        "ft": 61504
+      },
+      "CLFuzz": {
+        "ft": 48221,
+        "improvement_pct": 27.5,
+        "p_value": 8.55e-11,
+        "a12": 0.9878
+      },
+      "Cryptofuzz": {
+        "ft": 38270,
+        "improvement_pct": 60.7,
+        "p_value": 3.87e-11,
+        "a12": 0.9967
+      },
+      "CDF": {
+        "ft": 27572,
+        "improvement_pct": 123.1,
+        "p_value": 3.02e-11,
+        "a12": 1.0
+      },
+      "Peach": {
+        "ft": 44060,
+        "improvement_pct": 39.6,
+        "p_value": 4.27e-11,
+        "a12": 0.9956
+      }
+    },
+    "HElib": {
+      "Eidolon": {
+        "ft": 70653
+      },
+      "CLFuzz": {
+        "ft": 53055,
+        "improvement_pct": 33.2,
+        "p_value": 1.54e-10,
+        "a12": 0.9811
+      },
+      "Cryptofuzz": {
+        "ft": 49254,
+        "improvement_pct": 43.4,
+        "p_value": 6.38e-11,
+        "a12": 0.9911
+      },
+      "CDF": {
+        "ft": 41850,
+        "improvement_pct": 68.8,
+        "p_value": 3.02e-11,
+        "a12": 1.0
+      },
+      "Peach": {
+        "ft": 50126,
+        "improvement_pct": 41.0,
+        "p_value": 8.55e-11,
+        "a12": 0.9878
+      }
+    },
+    "SEAL": {
+      "Eidolon": {
+        "ft": 68868
+      },
+      "CLFuzz": {
+        "ft": 54936,
+        "improvement_pct": 25.4,
+        "p_value": 7.75e-11,
+        "a12": 0.9889
+      },
+      "Cryptofuzz": {
+        "ft": 50649,
+        "improvement_pct": 36.0,
+        "p_value": 3.17e-11,
+        "a12": 0.9989
+      },
+      "CDF": {
+        "ft": 45042,
+        "improvement_pct": 52.9,
+        "p_value": 3.02e-11,
+        "a12": 1.0
+      },
+      "Peach": {
+        "ft": 51872,
+        "improvement_pct": 32.8,
+        "p_value": 5.73e-11,
+        "a12": 0.9923
+      }
+    }
+  },
+  "table7_tau_low_seal_bfv_12h": {
+    "3%": 1970,
+    "5%": 2068,
+    "10%": 2217
+  },
+  "table8_mutator_ablation_openfhe_bfv_24h": {
+    "Default": {
+      "valid_inputs": 2387,
+      "coverage": 40412
+    },
+    "Only High-Noise": {
+      "valid_inputs": 7102,
+      "coverage": 45205
+    },
+    "Only Low-Noise": {
+      "valid_inputs": 8540,
+      "coverage": 50912
+    },
+    "Eidolon": {
+      "valid_inputs": 9435,
+      "coverage": 61529
+    }
+  },
+  "table9_seed_corpus_ablation": {
+    "Eidolon-NoSeed": {
+      "cov_1h_pct": 18.5,
+      "cov_24h_pct": 57.6,
+      "valid_1h": 620,
+      "valid_24h": 10491,
+      "first_bug": "<0.1h",
+      "all_bugs": "~26.2h",
+      "convergence": "~28.8h"
+    },
+    "Eidolon": {
+      "cov_1h_pct": 28.3,
+      "cov_24h_pct": 68.3,
+      "valid_1h": 1250,
+      "valid_24h": 13834,
+      "first_bug": "<0.1h",
+      "all_bugs": "~23.1h",
+      "convergence": "~20.5h"
+    }
+  }
+}

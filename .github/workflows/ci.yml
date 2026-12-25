@@ -1,0 +1,85 @@
+name: Artifact Integrity CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate Python scripts & syntax
+        run: |
+          python3 -m py_compile \
+            seeds/generate_seeds.py \
+            experiments/run_rq1_bugs.py \
+            experiments/run_rq2_valid_inputs.py \
+            experiments/run_rq3_coverage.py \
+            experiments/run_ablations.py \
+            experiments/verify_pocs.py
+
+      - name: Validate shell scripts
+        run: |
+          bash -n scripts/build_deps.sh
+          bash -n scripts/build_eidolon.sh
+          bash -n experiments/run_all.sh
+
+      - name: Validate bug catalog, baseline reference JSON, and Peach XML grammar
+        run: |
+          python3 - <<'PY'
+          import json
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          bugs = json.loads(Path("bug_reports/bugs.json").read_text())
+          assert len(bugs["bugs"]) == 20, f"Expected 20 bugs, got {len(bugs['bugs'])}"
+          for b in bugs["bugs"]:
+              p = Path("bug_reports") / b["report_file"]
+              assert p.is_file(), f"Missing report file: {p}"
+
+          ref = json.loads(Path("data/paper/paper_baseline_tables.json").read_text())
+          for k in ("table2_bugs_by_tool", "table4_valid_input_strategies", "table5_valid_input_ratio_24h", "table6_coverage_24h"):
+              assert k in ref, f"Missing reference table: {k}"
+
+          ET.parse("baselines/peach/fhe_grammar.xml")
+          print("All metadata, bug reports, and grammar checks passed.")
+          PY
+
+      - name: Verify seed generation
+        run: |
+          python3 seeds/generate_seeds.py
+
+  poc-build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake build-essential libgmp-dev libntl-dev libcereal-dev python3 curl
+
+      - name: Build FHE dependencies
+        run: bash scripts/build_deps.sh
+
+      - name: Build Eidolon
+        run: bash scripts/build_eidolon.sh
+
+      - name: Build & run OpenFHE PoCs
+        run: bash bug_reports/openfhe/poc/build.sh --run
+
+      - name: Build & run HElib PoCs
+        run: bash bug_reports/helib/poc/build.sh --run
+
+      - name: Build & run SEAL PoCs
+        run: bash bug_reports/seal/poc/build.sh --run
+
+      - name: Build & run TFHE PoCs
+        run: bash bug_reports/tfhe/poc/build.sh --run
+
+      - name: Verify PoC reproduction signatures
+        run: python3 experiments/verify_pocs.py
